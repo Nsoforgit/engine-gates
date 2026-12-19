@@ -1422,16 +1422,27 @@
     function populateGateLecturerCourses() {
       const courseSel = document.getElementById('gateLecturerCourseSelect');
       if (!courseSel) return;
-      const list = state.allDeptCourses.length ? state.allDeptCourses : state.courses;
+      const baseList = state.allDeptCourses.length ? state.allDeptCourses : state.courses;
+      const list = baseList.filter(c => {
+        if (state.selectedLevel && Number(c.level) !== Number(state.selectedLevel)) return false;
+        if (state.selectedSemester && Number(c.semester || 1) !== Number(state.selectedSemester)) return false;
+        return true;
+      });
       const prevVal = courseSel.value;
+      if (!list.length) {
+        const lvlLabel = state.selectedLevel ? `${state.selectedLevel}L` : 'selected';
+        courseSel.innerHTML = `<option value="">No ${lvlLabel} courses available</option>`;
+        onGateLecturerCourseChange();
+        return;
+      }
       courseSel.innerHTML = list.map(c =>
-        `<option value="${c.id}">${c.course_code}: ${c.course_title} (${c.level}L, ${c.semester === 2 ? '2nd Sem' : '1st Sem'}) [${c.lecturer_name}]</option>`
+        `<option value="${c.id}">${escapeHtml(c.course_code)}: ${escapeHtml(c.course_title)} (${c.level}L, ${c.semester === 2 ? '2nd Sem' : '1st Sem'}) [${escapeHtml(c.lecturer_name)}]</option>`
       ).join('');
       if (prevVal && list.some(c => String(c.id) === String(prevVal))) {
         courseSel.value = prevVal;
       } else {
         const pee401 = list.find(c => c.course_code === 'PEE 401');
-        if (pee401) courseSel.value = String(pee401.id);
+        courseSel.value = pee401 ? String(pee401.id) : String(list[0].id);
       }
       onGateLecturerCourseChange();
     }
@@ -1446,24 +1457,24 @@
         ? (selectedCourse.assigned_lecturers || parseLecturersClient(selectedCourse.lecturer_name))
         : ['Course Lecturer'];
       nameSel.innerHTML = lecturers.map(l =>
-        `<option value="${l.replace(/"/g, '&quot;')}">${l} (${selectedCourse ? selectedCourse.course_code : ''})</option>`
+        `<option value="${escapeHtml(l)}">${escapeHtml(l)}${selectedCourse ? ` (${escapeHtml(selectedCourse.course_code)})` : ''}</option>`
       ).join('');
     }
 
     function populateGateCourseRepLevels() {
       const lvlSel = document.getElementById('gateCourseRepLevelSelect');
       if (!lvlSel) return;
+      const levels = state.selectedLevel ? [Number(state.selectedLevel)] : [300, 400, 500];
       const prevVal = lvlSel.value || String(state.selectedLevel || 400);
-      const levels = [300, 400, 500];
       lvlSel.innerHTML = levels.map(lvl => {
         const repObj = state.courseReps.find(r => Number(r.level) === lvl);
-        const repLabel = repObj ? `${repObj.full_name}, ${repObj.students_count} enrolled` : `${lvl}L Course Rep`;
+        const repLabel = repObj ? `${escapeHtml(repObj.full_name)}, ${repObj.students_count} enrolled` : `${lvl}L Course Rep`;
         return `<option value="${lvl}">${lvl} Level (${repLabel})</option>`;
       }).join('');
       if (levels.includes(Number(prevVal))) {
         lvlSel.value = String(prevVal);
       } else {
-        lvlSel.value = '400';
+        lvlSel.value = String(levels[0]);
       }
     }
 
@@ -1673,9 +1684,9 @@
       [300, 400, 500, 0].forEach(l => {
         const b = document.getElementById(`lvlBtn-${l}`);
         if (l === lvl) {
-          b.className = 'px-2.5 py-1.5 rounded-lg transition bg-emerald-500 text-slate-950 font-bold';
+          b.className = 'px-2.5 py-1.5 rounded-lg transition bg-emerald-500 text-slate-950 font-bold min-h-[44px]';
         } else {
-          b.className = 'px-2.5 py-1.5 rounded-lg transition text-slate-300 hover:text-white';
+          b.className = 'px-2.5 py-1.5 rounded-lg transition text-slate-300 hover:text-white min-h-[44px]';
         }
       });
       refreshAllData();
