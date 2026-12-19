@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Engine Gates | Engineering Attendance</title>
   <link rel="manifest" href="/manifest.json" />
-  <meta name="theme-color" content="#241412" />
+  <meta name="theme-color" content="#361E1C" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -70,7 +70,7 @@
       touch-action: pan-x pan-y;
     }
     body {
-      background-color: #1f110f;
+      background-color: #361E1C;
       color: #ffffff;
       min-height: 100dvh;
       overflow-x: clip;
@@ -78,12 +78,16 @@
       touch-action: pan-x pan-y;
       transition: background-color 0.2s ease, color 0.2s ease;
     }
+    html.dark .glass {
+      background: rgba(54, 30, 28, 0.94);
+      border-color: rgba(237, 160, 81, 0.25);
+    }
     html.dark .bg-slate-950,
     html.dark .bg-slate-950\/95,
     html.dark .bg-slate-950\/90,
     html.dark .bg-slate-950\/60,
     html.dark .bg-slate-950\/50 {
-      background-color: #1f110f !important;
+      background-color: #291614 !important;
       color: #ffffff !important;
     }
     html.dark .bg-slate-900,
@@ -95,7 +99,7 @@
       color: #ffffff !important;
     }
     html.dark .bg-slate-800 {
-      background-color: #361E1C !important;
+      background-color: #462724 !important;
       color: #ffffff !important;
     }
     html.dark .border-slate-800,
@@ -105,29 +109,27 @@
     html.dark .border-slate-700\/80 {
       border-color: rgba(237, 160, 81, 0.28) !important;
     }
-    html.dark button:not([aria-label="Eligibility info"]):not(.role-tab):not([id^="semBtn-"]):not([id^="lvlBtn-"]):not([id^="mob-tab-"]):not(:disabled),
-    html.dark .bg-emerald-500,
-    html.dark .bg-teal-500,
-    html.dark .bg-emerald-500\/15,
-    html.dark .bg-emerald-500\/20 {
+    html.dark button:not([aria-label="Eligibility info"]):not(:disabled) {
+      background-color: #361E1C !important;
+      color: #ffffff !important;
+      border-color: rgba(237, 160, 81, 0.38) !important;
+    }
+    html.dark button:not([aria-label="Eligibility info"]):not(:disabled) * {
+      color: #ffffff !important;
+    }
+    html.dark button.bg-emerald-500,
+    html.dark button.bg-teal-500,
+    html.dark button.bg-emerald-500\/15,
+    html.dark button:hover:not(:disabled) {
       background-color: #EDA051 !important;
       color: #000000 !important;
       border-color: #EDA051 !important;
     }
-    html.dark button:not([aria-label="Eligibility info"]):not(.role-tab):not([id^="semBtn-"]):not([id^="lvlBtn-"]):not([id^="mob-tab-"]):not(:disabled) *,
-    html.dark .bg-emerald-500 *,
-    html.dark .bg-teal-500 *,
-    html.dark .bg-emerald-500\/15 *,
-    html.dark .bg-emerald-500\/20 * {
-      color: #000000 !important;
-    }
-    html.dark button:hover:not(:disabled) {
-      background-color: #361E1C !important;
-      color: #ffffff !important;
-      border-color: #EDA051 !important;
-    }
+    html.dark button.bg-emerald-500 *,
+    html.dark button.bg-teal-500 *,
+    html.dark button.bg-emerald-500\/15 *,
     html.dark button:hover:not(:disabled) * {
-      color: #ffffff !important;
+      color: #000000 !important;
     }
     html:not(.dark) body {
       background-color: #ffffff;
@@ -1222,7 +1224,7 @@
       const metaTheme = document.querySelector('meta[name="theme-color"]');
       if (mobileBtn) mobileBtn.textContent = isDark ? 'Light' : 'Dark';
       if (desktopText) desktopText.textContent = isDark ? 'Light Mode' : 'Dark Mode';
-      if (metaTheme) metaTheme.setAttribute('content', isDark ? '#1f110f' : '#ffffff');
+      if (metaTheme) metaTheme.setAttribute('content', isDark ? '#361E1C' : '#ffffff');
     }
 
     function toggleThemeMode() {
