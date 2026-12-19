@@ -25,6 +25,7 @@ from sqlalchemy import (
     DateTime, ForeignKey, Text, UniqueConstraint, text
 )
 from sqlalchemy.orm import declarative_base, sessionmaker, Session
+from sqlalchemy.pool import NullPool
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -42,20 +43,26 @@ ACTIVE_DB_LABEL = "SQLite (Serverless/Local)"
 engine = None
 
 if RAW_DB_URL:
-    try:
-        test_engine = create_engine(
-            RAW_DB_URL,
-            pool_pre_ping=True,
-            pool_recycle=300,
-            connect_args={"connect_timeout": 4},
-        )
-        with test_engine.connect() as conn:
-            pass
-        engine = test_engine
-        DATABASE_URL = RAW_DB_URL
-        ACTIVE_DB_LABEL = "PostgreSQL (Supabase Production)"
-    except Exception as db_err:
-        print(f"Supabase direct connection notice ({db_err}); using resilient fallback.")
+    candidate_urls = []
+    if "pooler.supabase.com:5432" in RAW_DB_URL:
+        candidate_urls.append(RAW_DB_URL.replace("pooler.supabase.com:5432", "pooler.supabase.com:6543"))
+    candidate_urls.append(RAW_DB_URL)
+
+    for cand_url in candidate_urls:
+        try:
+            test_engine = create_engine(
+                cand_url,
+                poolclass=NullPool,
+                connect_args={"connect_timeout": 6},
+            )
+            with test_engine.connect() as conn:
+                pass
+            engine = test_engine
+            DATABASE_URL = cand_url
+            ACTIVE_DB_LABEL = "PostgreSQL (Supabase Production)"
+            break
+        except Exception as db_err:
+            print(f"Supabase direct connection notice ({db_err}); trying next or fallback.")
 
 if engine is None:
     db_path = str(Path(tempfile.gettempdir()) / "eng_attendance_v2.db") if os.name != "nt" else "./eng_attendance_v2.db"
