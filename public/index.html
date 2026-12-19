@@ -70,8 +70,8 @@
       touch-action: pan-x pan-y;
     }
     body {
-      background-color: #241412;
-      color: #faf5f0;
+      background-color: #1f110f;
+      color: #ffffff;
       min-height: 100dvh;
       overflow-x: clip;
       width: 100%;
@@ -84,47 +84,75 @@
     html.dark .bg-slate-950\/60,
     html.dark .bg-slate-950\/50 {
       background-color: #1f110f !important;
+      color: #ffffff !important;
     }
     html.dark .bg-slate-900,
     html.dark .bg-slate-900\/90,
     html.dark .bg-slate-900\/80,
     html.dark .bg-slate-900\/70,
     html.dark .bg-slate-900\/50 {
-      background-color: #361e1c !important;
+      background-color: #361E1C !important;
+      color: #ffffff !important;
     }
     html.dark .bg-slate-800 {
-      background-color: #4d2b27 !important;
+      background-color: #361E1C !important;
+      color: #ffffff !important;
     }
     html.dark .border-slate-800,
     html.dark .border-slate-800\/80,
     html.dark .border-slate-800\/60,
     html.dark .border-slate-700,
     html.dark .border-slate-700\/80 {
-      border-color: rgba(237, 160, 81, 0.22) !important;
+      border-color: rgba(237, 160, 81, 0.28) !important;
+    }
+    html.dark button:not([aria-label="Eligibility info"]):not(.role-tab):not([id^="semBtn-"]):not([id^="lvlBtn-"]):not([id^="mob-tab-"]):not(:disabled),
+    html.dark .bg-emerald-500,
+    html.dark .bg-teal-500,
+    html.dark .bg-emerald-500\/15,
+    html.dark .bg-emerald-500\/20 {
+      background-color: #EDA051 !important;
+      color: #000000 !important;
+      border-color: #EDA051 !important;
+    }
+    html.dark button:not([aria-label="Eligibility info"]):not(.role-tab):not([id^="semBtn-"]):not([id^="lvlBtn-"]):not([id^="mob-tab-"]):not(:disabled) *,
+    html.dark .bg-emerald-500 *,
+    html.dark .bg-teal-500 *,
+    html.dark .bg-emerald-500\/15 *,
+    html.dark .bg-emerald-500\/20 * {
+      color: #000000 !important;
+    }
+    html.dark button:hover:not(:disabled) {
+      background-color: #361E1C !important;
+      color: #ffffff !important;
+      border-color: #EDA051 !important;
+    }
+    html.dark button:hover:not(:disabled) * {
+      color: #ffffff !important;
     }
     html:not(.dark) body {
-      background-color: #fdf8f2;
-      color: #2b1816;
+      background-color: #ffffff;
+      color: #000000;
     }
     html:not(.dark) .glass {
-      background: rgba(255, 252, 247, 0.94);
-      border-color: rgba(102, 58, 53, 0.16);
-      box-shadow: 0 4px 20px rgba(102, 58, 53, 0.08);
+      background: #ffffff;
+      border-color: rgba(102, 30, 102, 0.14);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
     }
     html:not(.dark) header.glass {
-      background: rgba(255, 252, 247, 0.96);
-      border-bottom-color: rgba(102, 58, 53, 0.18);
+      background: #ffffff;
+      border-bottom-color: #e6ddd2;
     }
     html:not(.dark) nav.fixed {
-      background: rgba(255, 252, 247, 0.97) !important;
-      border-top-color: rgba(102, 58, 53, 0.18) !important;
+      background: #ffffff !important;
+      border-top-color: #e6ddd2 !important;
     }
     html:not(.dark) .bg-slate-950,
     html:not(.dark) .bg-slate-950\/95,
     html:not(.dark) .bg-slate-950\/90,
     html:not(.dark) .bg-slate-950\/60,
     html:not(.dark) .bg-slate-950\/50 {
-      background-color: #f8eee2 !important;
+      background-color: #F4EDE4 !important;
+      color: #000000 !important;
     }
     html:not(.dark) .bg-slate-900,
     html:not(.dark) .bg-slate-900\/90,
@@ -132,40 +160,41 @@
     html:not(.dark) .bg-slate-900\/70,
     html:not(.dark) .bg-slate-900\/50 {
       background-color: #ffffff !important;
+      color: #000000 !important;
     }
     html:not(.dark) .bg-slate-800 {
-      background-color: #f3e3d0 !important;
-      color: #663A35 !important;
+      background-color: #F4EDE4 !important;
+      color: #000000 !important;
     }
     html:not(.dark) .border-slate-800,
     html:not(.dark) .border-slate-800\/80,
     html:not(.dark) .border-slate-800\/60,
     html:not(.dark) .border-slate-700,
     html:not(.dark) .border-slate-700\/80 {
-      border-color: rgba(102, 58, 53, 0.24) !important;
+      border-color: #dfd4c7 !important;
     }
     html:not(.dark) .text-white {
-      color: #663A35 !important;
+      color: #000000 !important;
     }
     html:not(.dark) .text-slate-200 {
-      color: #4f2c28 !important;
+      color: #1a1a1a !important;
     }
     html:not(.dark) .text-slate-300 {
-      color: #663A35 !important;
+      color: #333333 !important;
     }
     html:not(.dark) .text-slate-400 {
-      color: #7d4e48 !important;
+      color: #4d4d4d !important;
     }
     html:not(.dark) .text-slate-500 {
-      color: #8f635c !important;
+      color: #666666 !important;
     }
     html:not(.dark) .text-emerald-300,
     html:not(.dark) .text-emerald-400 {
-      color: #663A35 !important;
+      color: #661E66 !important;
     }
     html:not(.dark) .text-teal-300,
     html:not(.dark) .text-teal-400 {
-      color: #8a4d45 !important;
+      color: #661E66 !important;
     }
     html:not(.dark) .text-rose-300,
     html:not(.dark) .text-rose-400 {
@@ -173,14 +202,33 @@
     }
     html:not(.dark) .text-amber-300,
     html:not(.dark) .text-amber-400 {
-      color: #a85f14 !important;
+      color: #8a4b08 !important;
+    }
+    html:not(.dark) button:not([aria-label="Eligibility info"]):not(:disabled) {
+      background-color: #F4EDE4 !important;
+      color: #000000 !important;
+      border-color: #dfd4c7 !important;
+    }
+    html:not(.dark) button.bg-emerald-500,
+    html:not(.dark) button.bg-teal-500,
+    html:not(.dark) button.bg-emerald-500\/15,
+    html:not(.dark) button:hover:not(:disabled) {
+      background-color: #661E66 !important;
+      color: #ffffff !important;
+      border-color: #661E66 !important;
+    }
+    html:not(.dark) button.bg-emerald-500 *,
+    html:not(.dark) button.bg-teal-500 *,
+    html:not(.dark) button.bg-emerald-500\/15 *,
+    html:not(.dark) button:hover:not(:disabled) * {
+      color: #ffffff !important;
     }
     html:not(.dark) input,
     html:not(.dark) select,
     html:not(.dark) textarea {
       background-color: #ffffff !important;
-      color: #2b1816 !important;
-      border-color: rgba(102, 58, 53, 0.28) !important;
+      color: #000000 !important;
+      border-color: #dfd4c7 !important;
     }
     .overflow-x-auto {
       touch-action: pan-x pan-y;
@@ -1174,7 +1222,7 @@
       const metaTheme = document.querySelector('meta[name="theme-color"]');
       if (mobileBtn) mobileBtn.textContent = isDark ? 'Light' : 'Dark';
       if (desktopText) desktopText.textContent = isDark ? 'Light Mode' : 'Dark Mode';
-      if (metaTheme) metaTheme.setAttribute('content', isDark ? '#241412' : '#fdf8f2');
+      if (metaTheme) metaTheme.setAttribute('content', isDark ? '#1f110f' : '#ffffff');
     }
 
     function toggleThemeMode() {
