@@ -1,15 +1,15 @@
 {
-  "name": "EngAttend - Engineering Biometric Attendance (300L-500L)",
-  "short_name": "EngAttend",
+  "name": "Engine Gates - Engineering Biometric Attendance",
+  "short_name": "Engine Gates",
   "description": "Zero-Impersonation Biometric Attendance & HOD 70% Exam Eligibility Platform for Engineering Departments",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#090d16",
-  "theme_color": "#10b981",
+  "background_color": "#241412",
+  "theme_color": "#EDA051",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2310b981'/><text x='50' y='67' font-size='52' text-anchor='middle' fill='%23090d16' font-family='sans-serif' font-weight='bold'>EA</text></svg>",
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23EDA051'/><text x='50' y='67' font-size='52' text-anchor='middle' fill='%23663A35' font-family='sans-serif' font-weight='bold'>EG</text></svg>",
       "sizes": "192x192",
       "type": "image/svg+xml"
     }

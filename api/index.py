@@ -573,7 +573,7 @@ def get_db():
 # =====================================================================
 
 app = FastAPI(
-    title="EngAttend API",
+    title="Engine Gates API",
     description="Engineering Attendance and 70% Exam Eligibility API",
     version="1.3.0",
 )

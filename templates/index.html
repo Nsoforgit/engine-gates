@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>EngAttend | Engineering Attendance (300L-500L)</title>
+  <title>Engine Gates | Engineering Attendance</title>
   <link rel="manifest" href="/manifest.json" />
-  <meta name="theme-color" content="#090d16" />
+  <meta name="theme-color" content="#241412" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -31,9 +31,32 @@
             mono: ['JetBrains Mono', 'monospace'],
           },
           colors: {
-            slate950: '#090d16',
-            slate900: '#111827',
-            emerald500: '#10b981',
+            slate950: '#1f110f',
+            slate900: '#2d1917',
+            emerald500: '#EDA051',
+            emerald: {
+              50: '#fdf6ec',
+              100: '#fae8d1',
+              200: '#f5cfa3',
+              300: '#f2b774',
+              400: '#EDA051',
+              500: '#EDA051',
+              600: '#cf8234',
+              700: '#a36124',
+              800: '#7b4628',
+              900: '#663A35',
+              950: '#381e1b',
+            },
+            teal: {
+              300: '#f2b774',
+              400: '#EDA051',
+              500: '#EDA051',
+              600: '#663A35',
+              700: '#552f2b',
+              800: '#442421',
+              900: '#361b18',
+              950: '#241210',
+            }
           }
         }
       }
@@ -47,37 +70,61 @@
       touch-action: pan-x pan-y;
     }
     body {
-      background-color: #090d16;
-      color: #f3f4f6;
+      background-color: #241412;
+      color: #faf5f0;
       min-height: 100dvh;
       overflow-x: clip;
       width: 100%;
       touch-action: pan-x pan-y;
       transition: background-color 0.2s ease, color 0.2s ease;
     }
+    html.dark .bg-slate-950,
+    html.dark .bg-slate-950\/95,
+    html.dark .bg-slate-950\/90,
+    html.dark .bg-slate-950\/60,
+    html.dark .bg-slate-950\/50 {
+      background-color: #1f110f !important;
+    }
+    html.dark .bg-slate-900,
+    html.dark .bg-slate-900\/90,
+    html.dark .bg-slate-900\/80,
+    html.dark .bg-slate-900\/70,
+    html.dark .bg-slate-900\/50 {
+      background-color: #361e1c !important;
+    }
+    html.dark .bg-slate-800 {
+      background-color: #4d2b27 !important;
+    }
+    html.dark .border-slate-800,
+    html.dark .border-slate-800\/80,
+    html.dark .border-slate-800\/60,
+    html.dark .border-slate-700,
+    html.dark .border-slate-700\/80 {
+      border-color: rgba(237, 160, 81, 0.22) !important;
+    }
     html:not(.dark) body {
-      background-color: #f8fafc;
-      color: #0f172a;
+      background-color: #fdf8f2;
+      color: #2b1816;
     }
     html:not(.dark) .glass {
-      background: rgba(255, 255, 255, 0.92);
-      border-color: rgba(15, 23, 42, 0.1);
-      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+      background: rgba(255, 252, 247, 0.94);
+      border-color: rgba(102, 58, 53, 0.16);
+      box-shadow: 0 4px 20px rgba(102, 58, 53, 0.08);
     }
     html:not(.dark) header.glass {
-      background: rgba(255, 255, 255, 0.94);
-      border-bottom-color: #e2e8f0;
+      background: rgba(255, 252, 247, 0.96);
+      border-bottom-color: rgba(102, 58, 53, 0.18);
     }
     html:not(.dark) nav.fixed {
-      background: rgba(255, 255, 255, 0.96) !important;
-      border-top-color: #e2e8f0 !important;
+      background: rgba(255, 252, 247, 0.97) !important;
+      border-top-color: rgba(102, 58, 53, 0.18) !important;
     }
     html:not(.dark) .bg-slate-950,
     html:not(.dark) .bg-slate-950\/95,
     html:not(.dark) .bg-slate-950\/90,
     html:not(.dark) .bg-slate-950\/60,
     html:not(.dark) .bg-slate-950\/50 {
-      background-color: #f1f5f9 !important;
+      background-color: #f8eee2 !important;
     }
     html:not(.dark) .bg-slate-900,
     html:not(.dark) .bg-slate-900\/90,
@@ -87,38 +134,38 @@
       background-color: #ffffff !important;
     }
     html:not(.dark) .bg-slate-800 {
-      background-color: #e2e8f0 !important;
-      color: #0f172a !important;
+      background-color: #f3e3d0 !important;
+      color: #663A35 !important;
     }
     html:not(.dark) .border-slate-800,
     html:not(.dark) .border-slate-800\/80,
     html:not(.dark) .border-slate-800\/60,
     html:not(.dark) .border-slate-700,
     html:not(.dark) .border-slate-700\/80 {
-      border-color: #cbd5e1 !important;
+      border-color: rgba(102, 58, 53, 0.24) !important;
     }
     html:not(.dark) .text-white {
-      color: #0f172a !important;
+      color: #663A35 !important;
     }
     html:not(.dark) .text-slate-200 {
-      color: #1e293b !important;
+      color: #4f2c28 !important;
     }
     html:not(.dark) .text-slate-300 {
-      color: #334155 !important;
+      color: #663A35 !important;
     }
     html:not(.dark) .text-slate-400 {
-      color: #475569 !important;
+      color: #7d4e48 !important;
     }
     html:not(.dark) .text-slate-500 {
-      color: #64748b !important;
+      color: #8f635c !important;
     }
     html:not(.dark) .text-emerald-300,
     html:not(.dark) .text-emerald-400 {
-      color: #047857 !important;
+      color: #663A35 !important;
     }
     html:not(.dark) .text-teal-300,
     html:not(.dark) .text-teal-400 {
-      color: #0f766e !important;
+      color: #8a4d45 !important;
     }
     html:not(.dark) .text-rose-300,
     html:not(.dark) .text-rose-400 {
@@ -126,14 +173,14 @@
     }
     html:not(.dark) .text-amber-300,
     html:not(.dark) .text-amber-400 {
-      color: #b45309 !important;
+      color: #a85f14 !important;
     }
     html:not(.dark) input,
     html:not(.dark) select,
     html:not(.dark) textarea {
       background-color: #ffffff !important;
-      color: #0f172a !important;
-      border-color: #cbd5e1 !important;
+      color: #2b1816 !important;
+      border-color: rgba(102, 58, 53, 0.28) !important;
     }
     .overflow-x-auto {
       touch-action: pan-x pan-y;
@@ -208,11 +255,11 @@
         border-color: #cbd5e1;
       }
     }
-    .glass { background: rgba(17, 24, 39, 0.86); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.08); }
+    .glass { background: rgba(102, 58, 53, 0.34); backdrop-filter: blur(14px); border: 1px solid rgba(237, 160, 81, 0.18); }
     .scan-line {
       position: absolute; left: 0; right: 0; height: 3px;
-      background: linear-gradient(90deg, transparent, #10b981, #34d399, #10b981, transparent);
-      box-shadow: 0 0 14px #10b981;
+      background: linear-gradient(90deg, transparent, #EDA051, #f5cfa3, #EDA051, transparent);
+      box-shadow: 0 0 14px #EDA051;
       animation: scanMove 2.2s infinite ease-in-out;
     }
     @keyframes scanMove {
@@ -234,12 +281,12 @@
     <div class="max-w-7xl mx-auto px-3.5 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
       <div class="flex items-center justify-between w-full sm:w-auto gap-2">
         <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 font-display font-bold text-slate-950 text-base sm:text-lg shrink-0">
-            EA
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-[#EDA051] to-[#663A35] flex items-center justify-center shadow-lg shadow-[#EDA051]/20 font-display font-bold text-[#241412] text-base sm:text-lg shrink-0">
+            EG
           </div>
           <div>
             <div class="flex items-center gap-1.5 flex-wrap">
-              <h1 class="font-display font-bold text-base sm:text-lg tracking-tight text-white">EngAttend</h1>
+              <h1 class="font-display font-bold text-base sm:text-lg tracking-tight text-white">Engine Gates</h1>
             </div>
           </div>
         </div>
@@ -334,10 +381,10 @@
   <aside id="mobileLeftDrawer" aria-label="Mobile Navigation Drawer" class="fixed top-0 left-0 bottom-0 z-[60] w-[290px] max-w-[85vw] glass border-r border-slate-800/80 shadow-2xl transform -translate-x-full transition-transform duration-200 ease-out flex flex-col no-print">
     <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800/80">
       <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center font-display font-bold text-slate-950 text-sm shrink-0">
-          EA
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#EDA051] to-[#663A35] flex items-center justify-center font-display font-bold text-[#241412] text-sm shrink-0">
+          EG
         </div>
-        <span class="font-display font-bold text-base text-white">EngAttend</span>
+        <span class="font-display font-bold text-base text-white">Engine Gates</span>
       </div>
       <button type="button" onclick="closeHeaderMenu()" aria-label="Close navigation drawer" class="inline-flex items-center justify-center w-11 h-11 min-h-[44px] rounded-xl border border-slate-700 bg-slate-900/90 text-slate-200 hover:border-emerald-500/50 transition">
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M6 6l12 12M18 6l-12 12"/></svg>
@@ -1127,7 +1174,7 @@
       const metaTheme = document.querySelector('meta[name="theme-color"]');
       if (mobileBtn) mobileBtn.textContent = isDark ? 'Light' : 'Dark';
       if (desktopText) desktopText.textContent = isDark ? 'Light Mode' : 'Dark Mode';
-      if (metaTheme) metaTheme.setAttribute('content', isDark ? '#090d16' : '#f8fafc');
+      if (metaTheme) metaTheme.setAttribute('content', isDark ? '#241412' : '#fdf8f2');
     }
 
     function toggleThemeMode() {
