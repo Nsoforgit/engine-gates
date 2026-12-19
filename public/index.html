@@ -3,7 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Engine Gates | Engineering Attendance</title>
+  <title>Engine Gates | Engineering Biometric Attendance &amp; 70% Exam Eligibility</title>
+  <meta name="description" content="Engine Gates is the Faculty of Engineering biometric classroom attendance and 70% HOD exam eligibility platform for 300L, 400L, and 500L courses." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://engine-gates.vercel.app/" />
+  <meta property="og:title" content="Engine Gates | Engineering Attendance" />
+  <meta property="og:description" content="Live classroom PIN, GPS geofencing, 128D facial attendance verification, and 70% HOD exam eligibility tracking for Engineering departments." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://engine-gates.vercel.app/" />
+  <meta property="og:site_name" content="Engine Gates" />
   <link rel="manifest" href="/manifest.json" />
   <meta name="theme-color" content="#361E1C" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -842,6 +850,16 @@
               <input type="text" id="enrollRepName" value="400L Course Rep" readonly class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3 py-2 text-base sm:text-xs text-emerald-300 font-medium min-h-[44px]" />
             </div>
 
+            <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-700 space-y-2">
+              <label for="enrollPrivacyConsent" class="flex items-center gap-3 cursor-pointer text-xs text-slate-300 leading-relaxed">
+                <input type="checkbox" id="enrollPrivacyConsent" class="w-5 text-base accent-[#EDA051] cursor-pointer shrink-0 min-h-[44px]" />
+                <span>The student consents to Engine Gates storing their name, matric number, institutional email, and 128D facial verification vector for class attendance and 70% exam eligibility.</span>
+              </label>
+              <button type="button" onclick="openModal('privacyConsentModal')" class="w-full px-3 py-2 rounded-lg border border-slate-700 text-xs font-semibold text-emerald-400 transition min-h-[44px]">
+                View Data &amp; Biometric Privacy Notice
+              </button>
+            </div>
+
             <button onclick="enrollStudentBiometric()" class="w-full py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs uppercase tracking-wider transition shadow-lg shadow-teal-500/20 min-h-[44px]">
               Save Student
             </button>
@@ -991,6 +1009,31 @@
         </div>
         <button onclick="submitEditHodProfile()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm min-h-[44px]">
           Save
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: DATA & BIOMETRIC PRIVACY CONSENT NOTICE -->
+  <div id="privacyConsentModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-lg w-full p-6 border border-slate-700 space-y-4 max-h-[85dvh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="font-display text-lg font-bold text-white">Data &amp; Biometric Privacy Notice</h3>
+        <button type="button" onclick="closeModal('privacyConsentModal')" aria-label="Close privacy modal" class="w-11 h-11 min-h-[44px] rounded-xl flex items-center justify-center text-slate-400 hover:text-white transition">✕</button>
+      </div>
+      <div class="space-y-3 text-xs text-slate-300 leading-relaxed">
+        <p>Before enrolling on Engine Gates, each student must give informed consent for how their academic and facial verification records are handled:</p>
+        <p>1. Details collected: Full name, matriculation number, institutional email address, a 128-number facial feature vector extracted on-device, and an ID thumbnail photo.</p>
+        <p>2. Purpose of use: Used strictly within the Faculty of Engineering to verify physical classroom attendance and calculate the 70% exam eligibility threshold.</p>
+        <p>3. Access and privacy: Student emails are masked on peer and lecturer tables, raw 128D facial vectors are never exposed on public endpoints or shared with third parties, and only the Department HOD can access full contact emails for official attendance notices.</p>
+        <p>4. Student rights: Students may view their personal attendance breakdown anytime and request corrections or removal of their enrollment record through their Course Rep or Department HOD.</p>
+      </div>
+      <div class="flex items-center gap-2.5 pt-1">
+        <button type="button" onclick="acceptPrivacyConsentModal()" class="flex-1 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs min-h-[44px]">
+          Confirm Student Consent
+        </button>
+        <button type="button" onclick="closeModal('privacyConsentModal')" class="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-200 font-semibold text-xs min-h-[44px]">
+          Close
         </button>
       </div>
     </div>
@@ -2859,12 +2902,17 @@
       const full_name = document.getElementById('enrollName').value.trim();
       const email = document.getElementById('enrollEmail').value.trim().toLowerCase();
       const enrolled_by_rep = document.getElementById('enrollRepName').value.trim();
+      const consentEl = document.getElementById('enrollPrivacyConsent');
+      const consent_accepted = Boolean(consentEl && consentEl.checked);
 
       if (!matric_no || !full_name || !email || !email.includes('@')) {
         return showToast('Enter matric number, full name, and student email.', 'error');
       }
       if (!state.pendingEnrollDescriptor || state.pendingEnrollDescriptor.length !== 128) {
         return showToast('Open the camera and capture a face photo first.', 'error');
+      }
+      if (!consent_accepted) {
+        return showToast('Confirm student privacy and biometric consent before saving.', 'error');
       }
 
       const res = await fetch('/api/students/enroll', {
@@ -2878,7 +2926,8 @@
           email,
           face_descriptor: state.pendingEnrollDescriptor,
           face_photo_b64: state.pendingEnrollPhotoB64,
-          enrolled_by_rep
+          enrolled_by_rep,
+          consent_accepted: true
         })
       });
       const data = await res.json();
@@ -2887,6 +2936,7 @@
       document.getElementById('enrollMatric').value = '';
       document.getElementById('enrollName').value = '';
       document.getElementById('enrollEmail').value = '';
+      if (consentEl) consentEl.checked = false;
       state.pendingEnrollDescriptor = null;
       state.pendingEnrollPhotoB64 = null;
       document.getElementById('enrollCaptureOverlay').classList.add('hidden');
@@ -3093,6 +3143,11 @@
     // MODALS FOR HOD PROFILE, DEPARTMENTS & COURSES (ADD, EDIT, DELETE)
     // =========================================================================
     function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function acceptPrivacyConsentModal() {
+      const cb = document.getElementById('enrollPrivacyConsent');
+      if (cb) cb.checked = true;
+      closeModal('privacyConsentModal');
+    }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
     function toggleInfoTip(id) {
       const el = document.getElementById(id);

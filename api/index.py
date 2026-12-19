@@ -7,10 +7,12 @@ First & Second Semester filtering, Course Deletion, HOD Profile Customization, a
 import os
 import json
 import math
+import time
 import hashlib
 import logging
 import secrets
 import tempfile
+from collections import defaultdict, deque
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 from typing import List, Optional, Dict, Any
@@ -22,7 +24,7 @@ from fastapi.responses import HTMLResponse, FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import (
     create_engine, Column, Integer, String, Float, Boolean,
-    DateTime, ForeignKey, Text, UniqueConstraint, text
+    DateTime, ForeignKey, Text, UniqueConstraint, text, func
 )
 from sqlalchemy.orm import declarative_base, sessionmaker, Session
 from sqlalchemy.pool import NullPool
@@ -141,6 +143,8 @@ class Student(Base):
     webauthn_credential_id = Column(String(255), nullable=True)
     biometric_enrolled_at = Column(DateTime, nullable=True)
     enrolled_by_rep = Column(String(120), nullable=True)
+    consent_accepted = Column(Boolean, default=False)
+    consent_accepted_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
 
@@ -248,6 +252,22 @@ def mask_email(email: Optional[str]) -> str:
     local, domain = email.split("@", 1)
     prefix = local[:2] if len(local) > 2 else (local[:1] if local else "*")
     return f"{prefix}***@{domain}"
+
+
+_RATE_LIMIT_BUCKETS: Dict[str, deque] = defaultdict(deque)
+
+
+def enforce_rate_limit(bucket_key: str, max_requests: int, window_seconds: int = 60) -> None:
+    now_ts = time.monotonic()
+    q = _RATE_LIMIT_BUCKETS[bucket_key]
+    while q and (now_ts - q[0]) > window_seconds:
+        q.popleft()
+    if len(q) >= max_requests:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many attempts in a short time. Wait a minute and try again."
+        )
+    q.append(now_ts)
 
 
 def compute_cosine_similarity(vec_a: List[float], vec_b: List[float]) -> float:
@@ -410,6 +430,13 @@ def run_schema_migrations():
             "ALTER TABLE lecture_sessions ADD COLUMN IF NOT EXISTS pin_generation_count INTEGER DEFAULT 1",
             "ALTER TABLE lecture_sessions ADD COLUMN IF NOT EXISTS pin_expires_at TIMESTAMP",
             "ALTER TABLE lecture_sessions ADD COLUMN IF NOT EXISTS session_hard_expires_at TIMESTAMP",
+            "ALTER TABLE students ADD COLUMN IF NOT EXISTS consent_accepted BOOLEAN DEFAULT FALSE",
+            "ALTER TABLE students ADD COLUMN IF NOT EXISTS consent_accepted_at TIMESTAMP",
+            "CREATE INDEX IF NOT EXISTS idx_students_dept_level ON students (department_id, level)",
+            "CREATE INDEX IF NOT EXISTS idx_courses_dept_lvl_sem ON courses (department_id, level, semester)",
+            "CREATE INDEX IF NOT EXISTS idx_sessions_course_status ON lecture_sessions (course_id, status)",
+            "CREATE INDEX IF NOT EXISTS idx_attendance_course_student ON attendance_records (course_id, student_id)",
+            "CREATE INDEX IF NOT EXISTS idx_attendance_session ON attendance_records (session_id)",
         ]
         for sql in migrations:
             try:
@@ -690,6 +717,7 @@ class StudentEnrollRequest(BaseModel):
     face_photo_b64: Optional[str] = None
     webauthn_credential_id: Optional[str] = None
     enrolled_by_rep: str = "Course Rep"
+    consent_accepted: bool = Field(default=False, description="Explicit student consent for personal and biometric data processing")
 
 
 class SessionCreateRequest(BaseModel):
@@ -769,7 +797,7 @@ def health_check(db: Session = Depends(get_db)):
 
 @router.post("/auth/login")
 @router.post("/api/auth/login")
-def role_portal_login(payload: AuthLoginRequest, db: Session = Depends(get_db)):
+def role_portal_login(payload: AuthLoginRequest, request: Request, db: Session = Depends(get_db)):
     """
     Authenticates access to the 4 protected role portals:
     1. HOD Portal (Department HOD PIN)
@@ -778,6 +806,9 @@ def role_portal_login(payload: AuthLoginRequest, db: Session = Depends(get_db)):
     4. Student Profile Portal (Student Matric No verification)
     """
     role = payload.role.strip().lower()
+    client_ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "local")).split(",")[0].strip()
+    scope_id = payload.course_id or payload.level or (payload.matric_no or "").strip().upper() or "dept"
+    enforce_rate_limit(f"login:{client_ip}:{role}:{payload.department_id}:{scope_id}", max_requests=12, window_seconds=60)
     dept = db.query(Department).filter(Department.id == payload.department_id).first()
     if not dept:
         raise HTTPException(status_code=404, detail="Department not found.")
@@ -920,21 +951,25 @@ def role_portal_login(payload: AuthLoginRequest, db: Session = Depends(get_db)):
 @router.get("/api/departments")
 def list_departments(db: Session = Depends(get_db)):
     depts = db.query(Department).order_by(Department.id).all()
-    result = []
-    for d in depts:
-        courses_count = db.query(Course).filter(Course.department_id == d.id).count()
-        students_count = db.query(Student).filter(Student.department_id == d.id).count()
-        result.append({
+    course_counts = dict(
+        db.query(Course.department_id, func.count(Course.id)).group_by(Course.department_id).all()
+    )
+    student_counts = dict(
+        db.query(Student.department_id, func.count(Student.id)).group_by(Student.department_id).all()
+    )
+    return [
+        {
             "id": d.id,
             "code": d.code,
             "name": d.name,
             "hod_name": d.hod_name,
             "hod_email": d.hod_email,
             "min_attendance_pct": d.min_attendance_pct,
-            "courses_count": courses_count,
-            "students_count": students_count,
-        })
-    return result
+            "courses_count": course_counts.get(d.id, 0),
+            "students_count": student_counts.get(d.id, 0),
+        }
+        for d in depts
+    ]
 
 
 @router.post("/departments")
@@ -1309,6 +1344,8 @@ def list_students(
             "has_passkey": bool(s.webauthn_credential_id),
             "biometric_enrolled_at": s.biometric_enrolled_at.isoformat() if s.biometric_enrolled_at else None,
             "enrolled_by_rep": s.enrolled_by_rep,
+            "consent_accepted": bool(s.consent_accepted),
+            "consent_accepted_at": s.consent_accepted_at.isoformat() if s.consent_accepted_at else None,
         }
         result.append(item)
     return result
@@ -1324,6 +1361,11 @@ def enroll_student_biometrics(
     role = claims.get("role")
     if role not in ("courserep", "hod", "lecturer"):
         raise HTTPException(status_code=403, detail="Only an authenticated Course Rep, Lecturer, or HOD can enroll students.")
+    if not payload.consent_accepted:
+        raise HTTPException(
+            status_code=400,
+            detail="Student privacy and biometric consent is required before saving."
+        )
     if payload.level not in (300, 400, 500):
         raise HTTPException(status_code=400, detail="Student level must be 300, 400, or 500.")
     if role == "courserep" and claims.get("level") and claims.get("level") != payload.level:
@@ -1380,9 +1422,13 @@ def enroll_student_biometrics(
             student.face_photo_b64 = payload.face_photo_b64
         if payload.webauthn_credential_id:
             student.webauthn_credential_id = payload.webauthn_credential_id
-        student.biometric_enrolled_at = datetime.now(timezone.utc)
+        now_utc = datetime.now(timezone.utc)
+        student.biometric_enrolled_at = now_utc
         student.enrolled_by_rep = payload.enrolled_by_rep
+        student.consent_accepted = True
+        student.consent_accepted_at = now_utc
     else:
+        now_utc = datetime.now(timezone.utc)
         student = Student(
             department_id=payload.department_id,
             level=payload.level,
@@ -1392,8 +1438,10 @@ def enroll_student_biometrics(
             face_descriptor_json=json.dumps(face_vec),
             face_photo_b64=payload.face_photo_b64,
             webauthn_credential_id=payload.webauthn_credential_id or f"passkey-{matric.replace('/', '-')}",
-            biometric_enrolled_at=datetime.now(timezone.utc),
+            biometric_enrolled_at=now_utc,
             enrolled_by_rep=payload.enrolled_by_rep,
+            consent_accepted=True,
+            consent_accepted_at=now_utc,
         )
         db.add(student)
 
@@ -1535,15 +1583,36 @@ def list_sessions(
     if semester in (1, 2):
         q = q.filter(LectureSession.semester == semester)
     sessions = q.order_by(LectureSession.id.desc()).limit(50).all()
+    if not sessions:
+        return []
+
+    course_ids = list({s.course_id for s in sessions})
+    session_ids = [s.id for s in sessions]
+    dept_ids = list({s.department_id for s in sessions})
+
+    course_map = {
+        c.id: c for c in db.query(Course).filter(Course.id.in_(course_ids)).all()
+    }
+    present_map = dict(
+        db.query(AttendanceRecord.session_id, func.count(AttendanceRecord.id))
+        .filter(AttendanceRecord.session_id.in_(session_ids))
+        .group_by(AttendanceRecord.session_id)
+        .all()
+    )
+    level_student_map = {
+        (d_id, lvl): cnt
+        for d_id, lvl, cnt in db.query(Student.department_id, Student.level, func.count(Student.id))
+        .filter(Student.department_id.in_(dept_ids))
+        .group_by(Student.department_id, Student.level)
+        .all()
+    }
 
     out = []
     for s in sessions:
         lifecycle = sync_session_lifecycle(s, db)
-        course = db.query(Course).filter(Course.id == s.course_id).first()
-        present_count = db.query(AttendanceRecord).filter(AttendanceRecord.session_id == s.id).count()
-        total_level_students = db.query(Student).filter(
-            Student.department_id == s.department_id, Student.level == s.level
-        ).count()
+        course = course_map.get(s.course_id)
+        present_count = present_map.get(s.id, 0)
+        total_level_students = level_student_map.get((s.department_id, s.level), 0)
 
         # Only expose the 4-digit classroom_pin to the authenticated Course Lecturer of that course (or HOD)
         can_view_pin = (
@@ -1868,10 +1937,14 @@ def _process_single_checkin(
 @router.post("/api/attendance/checkin")
 def check_in_student(
     payload: BiometricCheckInRequest,
+    request: Request,
     claims: Dict[str, Any] = Depends(verify_access_token),
     db: Session = Depends(get_db),
 ):
-    if claims.get("role") == "student" and claims.get("matric_no") != payload.matric_no.strip().upper():
+    client_ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "local")).split(",")[0].strip()
+    clean_matric = payload.matric_no.strip().upper()
+    enforce_rate_limit(f"checkin:{client_ip}:{clean_matric}", max_requests=10, window_seconds=60)
+    if claims.get("role") == "student" and claims.get("matric_no") != clean_matric:
         raise HTTPException(
             status_code=403,
             detail="You can only sign in with your own student account."
@@ -1938,17 +2011,86 @@ def hod_exam_eligibility_report(
     if course_id:
         courses_q = courses_q.filter(Course.id == course_id)
     courses = courses_q.order_by(Course.level, Course.semester, Course.course_code).all()
+    if not courses:
+        return {
+            "department": {
+                "id": dept.id,
+                "code": dept.code,
+                "name": dept.name,
+                "hod_name": dept.hod_name,
+                "hod_email": dept.hod_email,
+                "min_attendance_pct": dept.min_attendance_pct,
+            },
+            "summary": {
+                "courses_analyzed": 0,
+                "total_eligible_entries": 0,
+                "total_barred_entries": 0,
+            },
+            "courses": [],
+        }
 
+    course_ids = [c.id for c in courses]
+    course_levels = list({c.level for c in courses})
+
+    all_sessions = (
+        db.query(LectureSession)
+        .filter(LectureSession.course_id.in_(course_ids))
+        .order_by(LectureSession.week_number.asc(), LectureSession.id.asc())
+        .all()
+    )
+    sessions_by_course: Dict[int, List[LectureSession]] = defaultdict(list)
+    session_ids = []
+    for s in all_sessions:
+        sessions_by_course[s.course_id].append(s)
+        session_ids.append(s.id)
+
+    session_present_counts: Dict[int, int] = {}
+    if session_ids:
+        session_present_counts = dict(
+            db.query(AttendanceRecord.session_id, func.count(AttendanceRecord.id))
+            .filter(AttendanceRecord.session_id.in_(session_ids))
+            .group_by(AttendanceRecord.session_id)
+            .all()
+        )
+
+    dept_students = (
+        db.query(Student)
+        .filter(Student.department_id == department_id, Student.level.in_(course_levels))
+        .order_by(Student.matric_no)
+        .all()
+    )
+    students_by_level: Dict[int, List[Student]] = defaultdict(list)
+    student_neural_map: Dict[int, bool] = {}
+    for st in dept_students:
+        students_by_level[st.level].append(st)
+        try:
+            st_vec = json.loads(st.face_descriptor_json) if st.face_descriptor_json else None
+            student_neural_map[st.id] = bool(st_vec and len(st_vec) == 128)
+        except Exception:
+            student_neural_map[st.id] = False
+
+    attended_by_course_student: Dict[tuple, int] = {
+        (cid, sid): cnt
+        for cid, sid, cnt in db.query(
+            AttendanceRecord.course_id,
+            AttendanceRecord.student_id,
+            func.count(AttendanceRecord.id),
+        )
+        .filter(AttendanceRecord.course_id.in_(course_ids))
+        .group_by(AttendanceRecord.course_id, AttendanceRecord.student_id)
+        .all()
+    }
+
+    caller_role = claims.get("role") if claims else None
     course_reports = []
     total_eligible_instances = 0
     total_barred_instances = 0
 
     for c in courses:
-        course_sessions = db.query(LectureSession).filter(LectureSession.course_id == c.id).order_by(LectureSession.week_number.asc(), LectureSession.id.asc()).all()
+        course_sessions = sessions_by_course.get(c.id, [])
         total_sessions = len(course_sessions)
         assigned_list = parse_assigned_lecturers(c.lecturer_name)
 
-        # Build Co-Lecturer Attribution Breakdown (who taught which class and how many sessions)
         lect_stats_map: Dict[str, Dict[str, Any]] = {
             ln: {"lecturer_name": ln, "sessions_taught": 0, "weeks": []} for ln in assigned_list
         }
@@ -1959,7 +2101,7 @@ def hod_exam_eligibility_report(
                 lect_stats_map[teacher] = {"lecturer_name": teacher, "sessions_taught": 0, "weeks": []}
             lect_stats_map[teacher]["sessions_taught"] += 1
             lect_stats_map[teacher]["weeks"].append(s.week_number)
-            present_cnt = db.query(AttendanceRecord).filter(AttendanceRecord.session_id == s.id).count()
+            present_cnt = session_present_counts.get(s.id, 0)
             sessions_summary.append({
                 "session_uid": s.session_uid,
                 "week_number": s.week_number,
@@ -1970,20 +2112,13 @@ def hod_exam_eligibility_report(
                 "created_at": s.created_at.isoformat() if s.created_at else None,
             })
 
-        students = db.query(Student).filter(
-            Student.department_id == department_id,
-            Student.level == c.level
-        ).order_by(Student.matric_no).all()
-
+        students = students_by_level.get(c.level, [])
         student_rows = []
         eligible_count = 0
         barred_count = 0
 
         for st in students:
-            attended = db.query(AttendanceRecord).filter(
-                AttendanceRecord.course_id == c.id,
-                AttendanceRecord.student_id == st.id
-            ).count()
+            attended = attended_by_course_student.get((c.id, st.id), 0)
             pct = round((attended / total_sessions) * 100.0, 1) if total_sessions > 0 else 100.0
             is_eligible = pct >= dept.min_attendance_pct
             if total_sessions > 0:
@@ -1999,8 +2134,6 @@ def hod_exam_eligibility_report(
                 target = math.ceil((dept.min_attendance_pct / 100.0) * total_sessions)
                 classes_needed = max(0, target - attended)
 
-            st_vec = json.loads(st.face_descriptor_json) if st.face_descriptor_json else None
-            caller_role = claims.get("role") if claims else None
             if caller_role in ("hod", "lecturer"):
                 student_rows.append({
                     "student_id": st.id,
@@ -2008,8 +2141,7 @@ def hod_exam_eligibility_report(
                     "full_name": st.full_name,
                     "email": st.email if caller_role == "hod" else mask_email(st.email),
                     "biometric_enrolled": bool(st.face_descriptor_json),
-                    "is_neural_128d": bool(st_vec and len(st_vec) == 128),
-                    "face_photo_b64": st.face_photo_b64,
+                    "is_neural_128d": student_neural_map.get(st.id, False),
                     "attended_classes": attended,
                     "total_classes": total_sessions,
                     "attendance_pct": pct,
@@ -2078,14 +2210,27 @@ def student_personal_status(
     if semester in (1, 2):
         courses_q = courses_q.filter(Course.semester == semester)
     courses = courses_q.order_by(Course.semester, Course.course_code).all()
+    c_ids = [c.id for c in courses]
+    sess_counts: Dict[int, int] = {}
+    att_counts: Dict[int, int] = {}
+    if c_ids:
+        sess_counts = dict(
+            db.query(LectureSession.course_id, func.count(LectureSession.id))
+            .filter(LectureSession.course_id.in_(c_ids))
+            .group_by(LectureSession.course_id)
+            .all()
+        )
+        att_counts = dict(
+            db.query(AttendanceRecord.course_id, func.count(AttendanceRecord.id))
+            .filter(AttendanceRecord.course_id.in_(c_ids), AttendanceRecord.student_id == st.id)
+            .group_by(AttendanceRecord.course_id)
+            .all()
+        )
 
     course_breakdown = []
     for c in courses:
-        total_sessions = db.query(LectureSession).filter(LectureSession.course_id == c.id).count()
-        attended = db.query(AttendanceRecord).filter(
-            AttendanceRecord.course_id == c.id,
-            AttendanceRecord.student_id == st.id
-        ).count()
+        total_sessions = sess_counts.get(c.id, 0)
+        attended = att_counts.get(c.id, 0)
         pct = round((attended / total_sessions) * 100.0, 1) if total_sessions > 0 else 100.0
         eligible = pct >= (dept.min_attendance_pct if dept else 70.0)
         course_breakdown.append({
@@ -2131,7 +2276,7 @@ def serve_spa_root():
             content=index_file.read_text(encoding="utf-8"),
             headers={"Permissions-Policy": "camera=(self), geolocation=(self)"}
         )
-    return "<h1>EngAttend API Active</h1>"
+    return "<h1>Engine Gates API Active</h1>"
 
 
 @app.get("/manifest.json")
@@ -2142,3 +2287,13 @@ def serve_manifest():
 @app.get("/sw.js")
 def serve_sw():
     return FileResponse(PUBLIC_DIR / "sw.js", media_type="application/javascript")
+
+
+@app.get("/robots.txt")
+def serve_robots():
+    return FileResponse(PUBLIC_DIR / "robots.txt", media_type="text/plain")
+
+
+@app.get("/sitemap.xml")
+def serve_sitemap():
+    return FileResponse(PUBLIC_DIR / "sitemap.xml", media_type="application/xml")
