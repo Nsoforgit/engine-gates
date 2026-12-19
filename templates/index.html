@@ -80,7 +80,16 @@
     }
     html.dark .glass {
       background: rgba(54, 30, 28, 0.94);
-      border-color: rgba(237, 160, 81, 0.25);
+      border-color: #e1ccb7 !important;
+    }
+    html.dark header.glass,
+    html.dark nav.fixed,
+    html.dark input,
+    html.dark select,
+    html.dark textarea,
+    html.dark .border,
+    html.dark [class*="border-"] {
+      border-color: #e1ccb7 !important;
     }
     html.dark .bg-slate-950,
     html.dark .bg-slate-950\/95,
@@ -107,12 +116,12 @@
     html.dark .border-slate-800\/60,
     html.dark .border-slate-700,
     html.dark .border-slate-700\/80 {
-      border-color: rgba(237, 160, 81, 0.28) !important;
+      border-color: #e1ccb7 !important;
     }
     html.dark button:not([aria-label="Eligibility info"]):not(:disabled) {
       background-color: #361E1C !important;
       color: #ffffff !important;
-      border-color: rgba(237, 160, 81, 0.38) !important;
+      border-color: #e1ccb7 !important;
     }
     html.dark button:not([aria-label="Eligibility info"]):not(:disabled) * {
       color: #ffffff !important;
@@ -123,7 +132,7 @@
     html.dark button:hover:not(:disabled) {
       background-color: #EDA051 !important;
       color: #000000 !important;
-      border-color: #EDA051 !important;
+      border-color: #e1ccb7 !important;
     }
     html.dark button.bg-emerald-500 *,
     html.dark button.bg-teal-500 *,
@@ -259,51 +268,46 @@
       padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
     }
     .header-hamburger-btn {
-      display: none;
+      display: inline-flex;
     }
-    @media (max-width: 425px) {
-      .header-hamburger-btn {
-        display: inline-flex;
-      }
-      .header-hide-xs {
-        display: none !important;
-      }
-      #mobileLeftDrawer #headerControlsInner {
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: stretch !important;
-        gap: 0.75rem !important;
-        width: 100% !important;
-      }
-      #mobileLeftDrawer #headerControlsInner > div {
-        width: 100% !important;
-        justify-content: space-between !important;
-      }
-      #mobileLeftDrawer #headerControlsInner > div > button {
-        flex: 1 1 0%;
-        text-align: center;
-      }
-      #mobileLeftDrawer #themeToggleBtn,
-      #mobileLeftDrawer #networkBadgeBtn,
-      #mobileLeftDrawer #syncQueueBtn {
-        width: 100% !important;
-        justify-content: center !important;
-      }
-      #mobileLeftDrawer #themeToggleBtn,
-      #mobileLeftDrawer #networkBadgeBtn {
-        display: flex !important;
-      }
-      #mobileLeftDrawer #activeAuthBar {
-        width: 100% !important;
-        padding: 0.75rem !important;
-        border-radius: 0.75rem;
-        background: rgba(15, 23, 42, 0.75);
-        border: 1px solid rgba(51, 65, 85, 0.7);
-      }
-      html:not(.dark) #mobileLeftDrawer #activeAuthBar {
-        background: #f1f5f9;
-        border-color: #cbd5e1;
-      }
+    .header-hide-all {
+      display: none !important;
+    }
+    #mobileLeftDrawer #headerControlsInner {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 0.75rem !important;
+      width: 100% !important;
+    }
+    #mobileLeftDrawer #headerControlsInner > div {
+      width: 100% !important;
+      justify-content: space-between !important;
+    }
+    #mobileLeftDrawer #headerControlsInner > div > button {
+      flex: 1 1 0%;
+      text-align: center;
+    }
+    #mobileLeftDrawer #themeToggleBtn,
+    #mobileLeftDrawer #networkBadgeBtn,
+    #mobileLeftDrawer #syncQueueBtn {
+      width: 100% !important;
+      justify-content: center !important;
+    }
+    #mobileLeftDrawer #themeToggleBtn,
+    #mobileLeftDrawer #networkBadgeBtn {
+      display: flex !important;
+    }
+    #mobileLeftDrawer #activeAuthBar {
+      width: 100% !important;
+      padding: 0.75rem !important;
+      border-radius: 0.75rem;
+      background: #291614;
+      border: 1px solid #e1ccb7;
+    }
+    html:not(.dark) #mobileLeftDrawer #activeAuthBar {
+      background: #F4EDE4;
+      border-color: #dfd4c7;
     }
     .glass { background: rgba(102, 58, 53, 0.34); backdrop-filter: blur(14px); border: 1px solid rgba(237, 160, 81, 0.18); }
     .scan-line {
@@ -329,7 +333,7 @@
   <!-- TOP HEADER & LIVE NETWORK / SEMESTER / LEVEL BAR -->
   <header id="mainStickyHeader" class="sticky top-0 z-50 glass border-b border-slate-800/80 no-print">
     <div class="max-w-7xl mx-auto px-3.5 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
-      <div class="flex items-center justify-between w-full sm:w-auto gap-2">
+      <div class="flex items-center justify-between w-full gap-2">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-[#EDA051] to-[#663A35] flex items-center justify-center shadow-lg shadow-[#EDA051]/20 font-display font-bold text-[#241412] text-base sm:text-lg shrink-0">
             EG
@@ -341,12 +345,12 @@
           </div>
         </div>
 
-        <!-- Mobile-Only Compact Auth Lock & Theme Toggle (>425px up to sm) + <=425px Hamburger -->
-        <div class="flex sm:hidden items-center gap-1.5">
-          <button type="button" onclick="toggleThemeMode()" id="themeToggleBtnMobile" aria-label="Toggle Light or Dark Mode" class="header-hide-xs px-2.5 py-1.5 rounded-lg text-[11px] font-mono border bg-slate-900/90 border-slate-700 text-slate-200 min-h-[44px]">
+        <!-- Hamburger Menu Trigger (All Screen Sizes) -->
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="toggleThemeMode()" id="themeToggleBtnMobile" aria-label="Toggle Light or Dark Mode" class="header-hide-all px-2.5 py-1.5 rounded-lg text-[11px] font-mono border bg-slate-900/90 border-slate-700 text-slate-200 min-h-[44px]">
             Light
           </button>
-          <button onclick="toggleSimulatedOffline()" id="networkBadgeBtnMobile" class="header-hide-xs px-2.5 py-1.5 rounded-lg text-[11px] font-mono border bg-emerald-500/10 border-emerald-500/30 text-emerald-300 min-h-[44px]">
+          <button onclick="toggleSimulatedOffline()" id="networkBadgeBtnMobile" class="header-hide-all px-2.5 py-1.5 rounded-lg text-[11px] font-mono border bg-emerald-500/10 border-emerald-500/30 text-emerald-300 min-h-[44px]">
             Online
           </button>
           <button type="button" onclick="toggleHeaderMenu()" id="headerHamburgerBtn" aria-label="Open navigation drawer" aria-expanded="false" class="header-hamburger-btn items-center justify-center w-11 h-11 min-h-[44px] rounded-xl border bg-slate-900/90 border-slate-700 text-slate-200 hover:border-emerald-500/50 transition">
@@ -355,8 +359,8 @@
         </div>
       </div>
 
-      <!-- Global Controls Host (Moved into Left Drawer at <=425px) -->
-      <div id="headerControlsHost" class="header-hide-xs w-full sm:w-auto">
+      <!-- Global Controls Host (Moved into Left Drawer on All Screen Sizes) -->
+      <div id="headerControlsHost" class="header-hide-all w-full sm:w-auto">
       <div id="headerControlsInner" class="flex items-center gap-1.5 sm:gap-2 flex-wrap w-full sm:w-auto justify-between sm:justify-end">
         <!-- Department Selector -->
         <div class="flex items-center gap-1.5 bg-slate-900/90 border border-slate-700/80 rounded-xl px-2.5 py-1 flex-1 sm:flex-initial min-w-[140px]">
@@ -398,8 +402,8 @@
       </div>
     </div>
 
-    <!-- DESKTOP ROLE NAVIGATION TABS + ACTIVE SECURITY SESSION STATUS BAR -->
-    <div id="headerNavHost" class="header-hide-xs max-w-7xl mx-auto px-3.5 sm:px-6 border-t border-slate-800/60 bg-slate-950/60 flex items-center justify-between gap-2 flex-wrap">
+    <!-- DESKTOP ROLE NAVIGATION TABS -->
+    <div id="headerNavHost" class="hidden sm:flex max-w-7xl mx-auto px-3.5 sm:px-6 border-t border-slate-800/60 bg-slate-950/60 items-center justify-between gap-2 flex-wrap">
       <!-- Desktop / Tablet Role Tabs (Hidden on phones because phones use the Fixed Bottom Thumb-Zone Bar) -->
       <nav class="hidden sm:flex items-center gap-1 overflow-x-auto py-1.5 text-xs sm:text-sm font-medium">
         <button onclick="switchRoleTab('hod')" id="tab-hod" class="role-tab px-3.5 py-2 rounded-lg transition whitespace-nowrap flex items-center gap-2 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-semibold min-h-[44px]">
@@ -1235,30 +1239,17 @@
     }
 
     function syncResponsiveHeaderPlacement() {
-      const isCompact = window.matchMedia('(max-width: 425px)').matches;
       const controlsInner = document.getElementById('headerControlsInner');
       const authBar = document.getElementById('activeAuthBar');
-      const controlsHost = document.getElementById('headerControlsHost');
-      const navHost = document.getElementById('headerNavHost');
       const drawerControlsSlot = document.getElementById('drawerControlsSlot');
       const drawerAuthSlot = document.getElementById('drawerAuthSlot');
-      if (!controlsInner || !authBar || !controlsHost || !navHost || !drawerControlsSlot || !drawerAuthSlot) return;
+      if (!controlsInner || !authBar || !drawerControlsSlot || !drawerAuthSlot) return;
 
-      if (isCompact) {
-        if (controlsInner.parentElement !== drawerControlsSlot) {
-          drawerControlsSlot.appendChild(controlsInner);
-        }
-        if (authBar.parentElement !== drawerAuthSlot) {
-          drawerAuthSlot.appendChild(authBar);
-        }
-      } else {
-        if (controlsInner.parentElement !== controlsHost) {
-          controlsHost.appendChild(controlsInner);
-        }
-        if (authBar.parentElement !== navHost) {
-          navHost.appendChild(authBar);
-        }
-        closeHeaderMenu();
+      if (controlsInner.parentElement !== drawerControlsSlot) {
+        drawerControlsSlot.appendChild(controlsInner);
+      }
+      if (authBar.parentElement !== drawerAuthSlot) {
+        drawerAuthSlot.appendChild(authBar);
       }
     }
 
