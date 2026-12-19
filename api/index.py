@@ -40,29 +40,42 @@ if RAW_DB_URL.startswith("postgres://"):
     RAW_DB_URL = RAW_DB_URL.replace("postgres://", "postgresql://", 1)
 
 ACTIVE_DB_LABEL = "SQLite (Serverless/Local)"
+IS_VERCEL = os.getenv("VERCEL") == "1"
 engine = None
 
 if RAW_DB_URL:
-    candidate_urls = []
-    if "pooler.supabase.com:5432" in RAW_DB_URL:
-        candidate_urls.append(RAW_DB_URL.replace("pooler.supabase.com:5432", "pooler.supabase.com:6543"))
-    candidate_urls.append(RAW_DB_URL)
-
-    for cand_url in candidate_urls:
-        try:
-            test_engine = create_engine(
-                cand_url,
-                poolclass=NullPool,
-                connect_args={"connect_timeout": 6},
-            )
-            with test_engine.connect() as conn:
-                pass
-            engine = test_engine
-            DATABASE_URL = cand_url
-            ACTIVE_DB_LABEL = "PostgreSQL (Supabase Production)"
-            break
-        except Exception as db_err:
-            print(f"Supabase direct connection notice ({db_err}); trying next or fallback.")
+    preferred_url = (
+        RAW_DB_URL.replace("pooler.supabase.com:5432", "pooler.supabase.com:6543")
+        if "pooler.supabase.com:5432" in RAW_DB_URL
+        else RAW_DB_URL
+    )
+    if IS_VERCEL:
+        # On Vercel production, stay bound to Supabase PostgreSQL (Transaction Mode + NullPool)
+        # so a brief cold-start blip never traps a worker on an empty ephemeral /tmp SQLite file.
+        engine = create_engine(
+            preferred_url,
+            poolclass=NullPool,
+            connect_args={"connect_timeout": 10},
+        )
+        DATABASE_URL = preferred_url
+        ACTIVE_DB_LABEL = "PostgreSQL (Supabase Production)"
+    else:
+        candidate_urls = [preferred_url] if preferred_url == RAW_DB_URL else [preferred_url, RAW_DB_URL]
+        for cand_url in candidate_urls:
+            try:
+                test_engine = create_engine(
+                    cand_url,
+                    poolclass=NullPool,
+                    connect_args={"connect_timeout": 6},
+                )
+                with test_engine.connect() as conn:
+                    pass
+                engine = test_engine
+                DATABASE_URL = cand_url
+                ACTIVE_DB_LABEL = "PostgreSQL (Supabase Production)"
+                break
+            except Exception as db_err:
+                print(f"Supabase direct connection notice ({db_err}); trying next or fallback.")
 
 if engine is None:
     db_path = str(Path(tempfile.gettempdir()) / "eng_attendance_v2.db") if os.name != "nt" else "./eng_attendance_v2.db"
@@ -564,7 +577,10 @@ def init_and_seed_db():
         db.close()
 
 
-init_and_seed_db()
+try:
+    init_and_seed_db()
+except Exception as startup_err:
+    logging.getLogger("eng_attendance").warning("Startup DB init notice: %s", startup_err)
 
 
 def get_db():

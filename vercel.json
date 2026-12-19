@@ -1,4 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "fluid": true
+  "fluid": true,
+  "schedules": {
+    "supabase-keepalive": {
+      "schedule": "0 8 */3 * *",
+      "path": "/api/health",
+      "requestMethod": "GET"
+    }
+  }
 }
