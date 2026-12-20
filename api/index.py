@@ -2365,3 +2365,13 @@ def serve_robots():
 @app.get("/sitemap.xml")
 def serve_sitemap():
     return FileResponse(PUBLIC_DIR / "sitemap.xml", media_type="application/xml")
+
+
+@app.get("/assets/uniben-logo.png")
+def serve_uniben_logo():
+    return FileResponse(PUBLIC_DIR / "assets" / "uniben-logo.png", media_type="image/png")
+
+
+@app.get("/assets/nuesa-logo.png")
+def serve_nuesa_logo():
+    return FileResponse(PUBLIC_DIR / "assets" / "nuesa-logo.png", media_type="image/png")

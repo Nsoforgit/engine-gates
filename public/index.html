@@ -13,6 +13,7 @@
   <meta property="og:url" content="https://engine-gates.vercel.app/" />
   <meta property="og:site_name" content="Engine Gates" />
   <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="/assets/nuesa-logo.png" />
   <meta name="theme-color" content="#361E1C" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -362,11 +363,12 @@
   <header id="mainStickyHeader" class="sticky top-0 z-50 glass border-b border-slate-800/80 no-print">
     <div class="max-w-7xl mx-auto px-3.5 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
       <div class="flex items-center justify-between w-full gap-2">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-[#EDA051] to-[#663A35] flex items-center justify-center shadow-lg shadow-[#EDA051]/20 font-display font-bold text-[#241412] text-base sm:text-lg shrink-0">
-            EG
+        <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
+          <div class="flex items-center gap-1.5 shrink-0">
+            <img src="/assets/uniben-logo.png" alt="University of Benin Logo" class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white p-0.5 object-contain shadow-sm shrink-0" />
+            <img src="/assets/nuesa-logo.png" alt="NUESA Logo" class="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-contain drop-shadow-sm shrink-0" />
           </div>
-          <div>
+          <div class="min-w-0">
             <div class="flex items-center gap-1.5 flex-wrap">
               <h1 class="font-display font-bold text-base sm:text-lg tracking-tight text-white">Engine Gates</h1>
             </div>
@@ -462,11 +464,12 @@
   <div id="mobileDrawerBackdrop" onclick="closeHeaderMenu()" class="fixed inset-0 z-[55] bg-slate-950/70 backdrop-blur-sm hidden no-print"></div>
   <aside id="mobileLeftDrawer" aria-label="Mobile Navigation Drawer" class="fixed top-0 left-0 bottom-0 z-[60] w-[290px] max-w-[85vw] glass border-r border-slate-800/80 shadow-2xl transform -translate-x-full transition-transform duration-200 ease-out flex flex-col no-print">
     <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800/80">
-      <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#EDA051] to-[#663A35] flex items-center justify-center font-display font-bold text-[#241412] text-sm shrink-0">
-          EG
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <img src="/assets/uniben-logo.png" alt="University of Benin Logo" class="w-9 h-9 rounded-full bg-white p-0.5 object-contain shadow-sm shrink-0" />
+          <img src="/assets/nuesa-logo.png" alt="NUESA Logo" class="w-9 h-9 rounded-full object-contain drop-shadow-sm shrink-0" />
         </div>
-        <span class="font-display font-bold text-base text-white">Engine Gates</span>
+        <span class="font-display font-bold text-base text-white truncate">Engine Gates</span>
       </div>
       <button type="button" onclick="closeHeaderMenu()" aria-label="Close navigation drawer" class="inline-flex items-center justify-center w-11 h-11 min-h-[44px] rounded-xl border border-slate-700 bg-slate-900/90 text-slate-200 hover:border-emerald-500/50 transition">
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M6 6l12 12M18 6l-12 12"/></svg>
