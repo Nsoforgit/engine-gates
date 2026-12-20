@@ -1032,12 +1032,27 @@ def list_courses(
     if semester in (1, 2):
         q = q.filter(Course.semester == semester)
     courses = q.order_by(Course.level, Course.semester, Course.course_code).all()
+    if not courses:
+        return []
+    course_ids = [c.id for c in courses]
+    session_counts_map = dict(
+        db.query(LectureSession.course_id, func.count(LectureSession.id))
+        .filter(LectureSession.course_id.in_(course_ids))
+        .group_by(LectureSession.course_id)
+        .all()
+    )
+    active_rows = (
+        db.query(LectureSession.course_id, LectureSession.session_uid)
+        .filter(LectureSession.course_id.in_(course_ids), LectureSession.status == "ACTIVE")
+        .order_by(LectureSession.id.desc())
+        .all()
+    )
+    active_map: Dict[int, str] = {}
+    for cid, uid in active_rows:
+        if cid not in active_map:
+            active_map[cid] = uid
     out = []
     for c in courses:
-        total_sessions = db.query(LectureSession).filter(LectureSession.course_id == c.id).count()
-        active_sess = db.query(LectureSession).filter(
-            LectureSession.course_id == c.id, LectureSession.status == "ACTIVE"
-        ).first()
         out.append({
             "id": c.id,
             "department_id": c.department_id,
@@ -1049,8 +1064,8 @@ def list_courses(
             "lecturer_name": c.lecturer_name,
             "assigned_lecturers": parse_assigned_lecturers(c.lecturer_name),
             "lecturer_staff_id": c.lecturer_staff_id,
-            "total_sessions": total_sessions,
-            "active_session_uid": active_sess.session_uid if active_sess else None,
+            "total_sessions": session_counts_map.get(c.id, 0),
+            "active_session_uid": active_map.get(c.id),
         })
     return out
 
@@ -1224,13 +1239,18 @@ def list_course_reps(
     dept = db.query(Department).filter(Department.id == department_id).first()
     if not dept:
         raise HTTPException(status_code=404, detail="Department not found")
+    existing_reps = {
+        r.level: r for r in db.query(CourseRep).filter(CourseRep.department_id == dept.id).all()
+    }
+    level_counts = dict(
+        db.query(Student.level, func.count(Student.id))
+        .filter(Student.department_id == dept.id)
+        .group_by(Student.level)
+        .all()
+    )
     out = []
     for lvl in (300, 400, 500):
-        rep = get_or_create_course_rep(db, dept, lvl)
-        level_students_count = db.query(Student).filter(
-            Student.department_id == dept.id,
-            Student.level == lvl
-        ).count()
+        rep = existing_reps.get(lvl) or get_or_create_course_rep(db, dept, lvl)
         out.append({
             "id": rep.id,
             "department_id": dept.id,
@@ -1238,7 +1258,7 @@ def list_course_reps(
             "level": rep.level,
             "full_name": rep.full_name,
             "matric_no": rep.matric_no,
-            "students_count": level_students_count,
+            "students_count": level_counts.get(lvl, 0),
         })
     return out
 
@@ -2365,6 +2385,11 @@ def serve_robots():
 @app.get("/sitemap.xml")
 def serve_sitemap():
     return FileResponse(PUBLIC_DIR / "sitemap.xml", media_type="application/xml")
+
+
+@app.get("/tailwind.css")
+def serve_tailwind_css():
+    return FileResponse(PUBLIC_DIR / "tailwind.css", media_type="text/css")
 
 
 @app.get("/assets/uniben-logo.png")
