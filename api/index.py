@@ -189,6 +189,15 @@ class AttendanceRecord(Base):
     )
 
 
+class StudentCgpaRecord(Base):
+    __tablename__ = "student_cgpa_records"
+    id = Column(Integer, primary_key=True, index=True)
+    student_id = Column(Integer, ForeignKey("students.id"), unique=True, nullable=False, index=True)
+    matric_no = Column(String(64), unique=True, nullable=False, index=True)
+    payload_json = Column(Text, nullable=False, default='{"grades":{},"units":{},"custom":[],"prevGpa":"","prevUnits":""}')
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
 # =====================================================================
 # HELPERS, MIGRATIONS & SEED DATA FOR ALL 13 ENGINEERING DEPARTMENTS
 # =====================================================================
@@ -2233,6 +2242,92 @@ def student_personal_status(
             "has_passkey": bool(st.webauthn_credential_id),
         },
         "courses": course_breakdown,
+    }
+
+
+class StudentCgpaPayload(BaseModel):
+    grades: Dict[str, Any] = Field(default_factory=dict)
+    units: Dict[str, Any] = Field(default_factory=dict)
+    custom: List[Dict[str, Any]] = Field(default_factory=list)
+    prevGpa: str = ""
+    prevUnits: str = ""
+
+
+@router.get("/student/cgpa")
+@router.get("/api/student/cgpa")
+def get_student_cgpa(
+    claims: Dict[str, Any] = Depends(verify_access_token),
+    db: Session = Depends(get_db),
+):
+    if claims.get("role") != "student":
+        raise HTTPException(status_code=403, detail="CGPA records are saved only for signed-in student accounts.")
+    matric = (claims.get("matric_no") or "").strip().upper()
+    st = db.query(Student).filter(Student.matric_no == matric).first()
+    if not st:
+        raise HTTPException(status_code=404, detail="Student not found.")
+
+    rec = db.query(StudentCgpaRecord).filter(StudentCgpaRecord.student_id == st.id).first()
+    if not rec:
+        return {
+            "saved": False,
+            "data": {"grades": {}, "units": {}, "custom": [], "prevGpa": "", "prevUnits": ""},
+            "updated_at": None,
+        }
+    try:
+        parsed = json.loads(rec.payload_json)
+    except Exception:
+        parsed = {"grades": {}, "units": {}, "custom": [], "prevGpa": "", "prevUnits": ""}
+    return {
+        "saved": True,
+        "data": {
+            "grades": parsed.get("grades", {}),
+            "units": parsed.get("units", {}),
+            "custom": parsed.get("custom", []),
+            "prevGpa": str(parsed.get("prevGpa", "")),
+            "prevUnits": str(parsed.get("prevUnits", "")),
+        },
+        "updated_at": rec.updated_at.isoformat() if rec.updated_at else None,
+    }
+
+
+@router.put("/student/cgpa")
+@router.put("/api/student/cgpa")
+def save_student_cgpa(
+    payload: StudentCgpaPayload,
+    claims: Dict[str, Any] = Depends(verify_access_token),
+    db: Session = Depends(get_db),
+):
+    if claims.get("role") != "student":
+        raise HTTPException(status_code=403, detail="CGPA records are saved only for signed-in student accounts.")
+    matric = (claims.get("matric_no") or "").strip().upper()
+    st = db.query(Student).filter(Student.matric_no == matric).first()
+    if not st:
+        raise HTTPException(status_code=404, detail="Student not found.")
+
+    clean_payload = {
+        "grades": payload.grades,
+        "units": payload.units,
+        "custom": payload.custom[:40],
+        "prevGpa": str(payload.prevGpa or "")[:10],
+        "prevUnits": str(payload.prevUnits or "")[:10],
+    }
+    now_utc = datetime.now(timezone.utc)
+    rec = db.query(StudentCgpaRecord).filter(StudentCgpaRecord.student_id == st.id).first()
+    if rec:
+        rec.payload_json = json.dumps(clean_payload)
+        rec.updated_at = now_utc
+    else:
+        rec = StudentCgpaRecord(
+            student_id=st.id,
+            matric_no=st.matric_no,
+            payload_json=json.dumps(clean_payload),
+            updated_at=now_utc,
+        )
+        db.add(rec)
+    db.commit()
+    return {
+        "status": "saved",
+        "updated_at": now_utc.isoformat(),
     }
 
 

@@ -1019,6 +1019,7 @@
         <div>
           <h3 class="font-display text-lg font-bold text-white">CGPA Calculator</h3>
           <p id="cgpaDeptSub" class="text-xs text-slate-400">5.00 Engineering Grading Scale</p>
+          <p id="cgpaSaveStatus" class="text-[11px] font-mono text-amber-400 mt-0.5">Temporary mode (not saved)</p>
         </div>
         <button type="button" onclick="closeModal('cgpaModal')" aria-label="Close CGPA calculator" class="w-11 h-11 min-h-[44px] rounded-xl flex items-center justify-center text-slate-400 hover:text-white transition">✕</button>
       </div>
@@ -3264,15 +3265,46 @@
     }
 
     // =========================================================================
-    // CGPA CALCULATOR (5.00 SCALE, SYNCED WITH DEPARTMENT COURSES & CREDITS)
+    // CGPA CALCULATOR (5.00 SCALE, SUPABASE-SYNCED ONLY FOR SIGNED-IN STUDENTS)
     // =========================================================================
-    let cgpaStore = JSON.parse(localStorage.getItem('eng_cgpa_calc_v1') || '{"grades":{},"units":{},"custom":[],"prevGpa":"","prevUnits":""}');
+    let cgpaStore = { grades: {}, units: {}, custom: [], prevGpa: '', prevUnits: '' };
+    let _cgpaSaveTimer = null;
+    localStorage.removeItem('eng_cgpa_calc_v1');
 
-    function saveCgpaStore() {
-      localStorage.setItem('eng_cgpa_calc_v1', JSON.stringify(cgpaStore));
+    function setCgpaSaveStatus(text, isSaved) {
+      const el = document.getElementById('cgpaSaveStatus');
+      if (!el) return;
+      el.textContent = text;
+      el.className = `text-[11px] font-mono mt-0.5 ${isSaved ? 'text-emerald-400' : 'text-amber-400'}`;
     }
 
-    function openCgpaCalculator() {
+    function saveCgpaStore() {
+      const studentSess = getActiveRoleSession('student');
+      if (!studentSess || !studentSess.token) {
+        setCgpaSaveStatus('Temporary mode (not saved)', false);
+        return;
+      }
+      setCgpaSaveStatus('Saving to your account...', true);
+      clearTimeout(_cgpaSaveTimer);
+      _cgpaSaveTimer = setTimeout(async () => {
+        try {
+          const res = await fetch('/api/student/cgpa', {
+            method: 'PUT',
+            headers: authHeaders('student'),
+            body: JSON.stringify(cgpaStore)
+          });
+          if (res.ok) {
+            setCgpaSaveStatus(`Saved to account (${studentSess.matric_no || ''})`, true);
+          } else {
+            setCgpaSaveStatus('Could not save right now', false);
+          }
+        } catch (err) {
+          setCgpaSaveStatus('Offline (save will retry on next change)', false);
+        }
+      }, 450);
+    }
+
+    async function openCgpaCalculator() {
       closeHeaderMenu();
       const currDept = state.departments.find(d => d.id === state.selectedDeptId);
       const deptSub = document.getElementById('cgpaDeptSub');
@@ -3285,6 +3317,42 @@
       const semSel = document.getElementById('cgpaSemesterSelect');
       if (lvlSel) lvlSel.value = String(state.selectedLevel !== undefined ? state.selectedLevel : 400);
       if (semSel) semSel.value = String(state.selectedSemester !== undefined ? state.selectedSemester : 1);
+
+      const studentSess = getActiveRoleSession('student');
+      cgpaStore = { grades: {}, units: {}, custom: [], prevGpa: '', prevUnits: '' };
+
+      if (studentSess && studentSess.token) {
+        setCgpaSaveStatus('Loading saved CGPA...', true);
+        try {
+          const res = await fetch('/api/student/cgpa', {
+            headers: authHeaders('student')
+          });
+          if (res.ok) {
+            const payload = await res.json();
+            if (payload && payload.data) {
+              cgpaStore = {
+                grades: payload.data.grades || {},
+                units: payload.data.units || {},
+                custom: Array.isArray(payload.data.custom) ? payload.data.custom : [],
+                prevGpa: String(payload.data.prevGpa || ''),
+                prevUnits: String(payload.data.prevUnits || '')
+              };
+            }
+            setCgpaSaveStatus(
+              payload && payload.saved
+                ? `Saved to account (${studentSess.matric_no || ''})`
+                : `Ready to save to account (${studentSess.matric_no || ''})`,
+              true
+            );
+          } else {
+            setCgpaSaveStatus('Temporary mode (could not load saved record)', false);
+          }
+        } catch (err) {
+          setCgpaSaveStatus('Offline (cannot reach saved CGPA)', false);
+        }
+      } else {
+        setCgpaSaveStatus('Temporary mode (not saved — sign in as student to save)', false);
+      }
 
       const prevGpaEl = document.getElementById('cgpaPrevGpa');
       const prevUnitsEl = document.getElementById('cgpaPrevUnits');
