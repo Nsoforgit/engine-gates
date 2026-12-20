@@ -1218,15 +1218,9 @@
           <label class="block text-xs text-slate-400 mb-1">Lecturer(s)</label>
           <input type="text" id="editCourseLecturer" placeholder="e.g. Prof. Oyeneyin &amp; Engr. Omoregbe" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base sm:text-sm text-white min-h-[44px]" />
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Credit units</label>
-            <input type="number" id="editCourseCredits" value="3" min="1" max="10" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base sm:text-xs font-mono text-white min-h-[44px]" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">New PIN (optional)</label>
-            <input type="password" id="editCoursePin" placeholder="Keep current PIN" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base sm:text-xs font-mono text-white min-h-[44px]" />
-          </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Credit units</label>
+          <input type="number" id="editCourseCredits" value="3" min="1" max="10" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base sm:text-xs font-mono text-white min-h-[44px]" />
         </div>
         <div class="flex items-center gap-2 pt-1">
           <button onclick="submitEditCourse()" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition shadow-lg shadow-emerald-500/20 min-h-[44px]">
@@ -3625,7 +3619,6 @@
       document.getElementById('editCourseTitle').value = title;
       document.getElementById('editCourseLecturer').value = lecturer;
       document.getElementById('editCourseCredits').value = String(creditUnits || 3);
-      document.getElementById('editCoursePin').value = '';
       openModal('editCourseModal');
     }
 
@@ -3637,7 +3630,6 @@
       const course_title = document.getElementById('editCourseTitle').value.trim();
       const lecturer_name = document.getElementById('editCourseLecturer').value.trim();
       const credit_units = parseInt(document.getElementById('editCourseCredits').value, 10);
-      const lecturer_pin = document.getElementById('editCoursePin').value.trim();
 
       if (!course_code || !course_title || !lecturer_name) {
         return showToast('Fill all course fields before saving.', 'error');
@@ -3655,8 +3647,7 @@
           semester,
           course_title,
           lecturer_name,
-          credit_units,
-          lecturer_pin: lecturer_pin || null
+          credit_units
         })
       });
       const data = await res.json();

@@ -1145,8 +1145,6 @@ def update_course_details(
     course.lecturer_name = payload.lecturer_name.strip()
     if payload.credit_units is not None:
         course.credit_units = payload.credit_units
-    if payload.lecturer_pin and len(payload.lecturer_pin.strip()) >= 4:
-        course.lecturer_pin_hash = hash_pin(payload.lecturer_pin.strip())
 
     sessions = db.query(LectureSession).filter(LectureSession.course_id == course.id).all()
     for s in sessions:
@@ -1182,9 +1180,9 @@ def update_course_lecturer_pin(
     to set a private Course Access PIN so no other lecturer can unlock this course.
     """
     role = claims.get("role")
-    if role not in ("lecturer", "hod"):
-        raise HTTPException(status_code=403, detail="Only the assigned Course Lecturer or HOD can update this course's PIN.")
-    if role == "lecturer" and claims.get("course_id") != course_id:
+    if role != "lecturer":
+        raise HTTPException(status_code=403, detail="Only the assigned Course Lecturer can change this course's PIN.")
+    if claims.get("course_id") != course_id:
         raise HTTPException(
             status_code=403,
             detail="You can only change the PIN for your own course."
