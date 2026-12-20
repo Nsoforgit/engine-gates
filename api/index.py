@@ -478,123 +478,96 @@ def init_and_seed_db():
             legacy_pet.name = "Petroleum Engineering"
             db.commit()
 
-        dept_map = {}
+        # Ensure all 13 Engineering department shells exist
         for code, name, hod in ALL_13_ENGINEERING_DEPARTMENTS:
             existing = db.query(Department).filter(Department.code == code).first()
             if not existing:
-                existing = Department(
+                db.add(Department(
                     code=code,
                     name=name,
                     hod_name=hod,
                     hod_email=f"hod.{code.lower()}@eng.edu.ng",
                     hod_pin_hash=hash_pin("1234"),
                     min_attendance_pct=70.0,
-                )
-                db.add(existing)
+                ))
                 db.flush()
-            dept_map[code] = existing
 
-        #Also ensure any existing courses with PET prefix are updated to PEE
+        # Also ensure any legacy courses with PET prefix are updated to PEE
         pet_courses = db.query(Course).filter(Course.course_code.like("PET %")).all()
         for pc in pet_courses:
             pc.course_code = pc.course_code.replace("PET ", "PEE ", 1)
-        db.commit()
 
-        # Ensure Second Semester demo courses exist for PEE so both 1st & 2nd Semester views have rich courses
-        pee_dept = dept_map.get("PEE")
-        if pee_dept:
-            # Update PEE 401 to feature co-teaching by Prof. Oyeneyin & Engr. Omoregbe if still on default demo name
-            pee401 = db.query(Course).filter(
-                Course.department_id == pee_dept.id,
-                Course.course_code == "PEE 401"
-            ).first()
-            if pee401 and pee401.lecturer_name == "Dr. M. O. Nwosu":
-                pee401.lecturer_name = "Prof. Oyeneyin & Engr. Omoregbe"
-                db.commit()
-
-            second_sem_pee = [
-                ("PEE 302", "Reservoir Rock & Fluid Properties Lab (2nd Sem)", 300, 2, 3, "Dr. K. Ibe", "STF-PEE-07"),
-                ("PEE 402", "Natural Gas Transmission & Processing (2nd Sem)", 400, 2, 4, "Prof. Oyeneyin & Engr. Omoregbe", "STF-PEE-08"),
-                ("PEE 404", "Subsea & Offshore Drilling Engineering (2nd Sem)", 400, 2, 3, "Prof. E. O. Adewale", "STF-PEE-09"),
-                ("PEE 502", "Enhanced Oil Recovery & Reservoir Simulation (2nd Sem)", 500, 2, 4, "Prof. B. Tamuno", "STF-PEE-10"),
-            ]
-            for c_code, title, lvl, sem, units, lect, staff_id in second_sem_pee:
-                exists_c = db.query(Course).filter(
-                    Course.department_id == pee_dept.id,
-                    Course.course_code == c_code
-                ).first()
-                if not exists_c:
-                    db.add(Course(
-                        department_id=pee_dept.id,
-                        course_code=c_code,
-                        course_title=title,
-                        level=lvl,
-                        semester=sem,
-                        credit_units=units,
-                        lecturer_name=lect,
-                        lecturer_staff_id=staff_id,
-                        lecturer_pin_hash=hash_pin("1234"),
-                    ))
-            db.commit()
-
-        if db.query(Course).count() > 6:
-            return
-
-        # Seed Departmental Core Courses for 300L, 400L, and 500L across key departments
-        courses_seed = [
-            # Petroleum Engineering (PEE) - 1st Semester
-            ("PEE", "PEE 301", "Reservoir Engineering I", 300, 1, 3, "Dr. K. Ibe", "STF-PEE-01"),
-            ("PEE", "PEE 303", "Drilling Fluids Technology", 300, 1, 3, "Engr. Dr. F. Briggs", "STF-PEE-02"),
-            ("PEE", "PEE 401", "Applied Reservoir Engineering II", 400, 1, 4, "Dr. M. O. Nwosu", "STF-PEE-03"),
-            ("PEE", "PEE 403", "Well Logging & Formation Evaluation", 400, 1, 3, "Prof. E. O. Adewale", "STF-PEE-04"),
-            ("PEE", "PEE 501", "Petroleum Production Engineering", 500, 1, 4, "Prof. B. Tamuno", "STF-PEE-05"),
-            ("PEE", "PEE 505", "Natural Gas Engineering & Processing", 500, 1, 3, "Dr. R. Lawson", "STF-PEE-06"),
-            # Chemical Engineering (CHE)
-            ("CHE", "CHE 301", "Chemical Engineering Thermodynamics", 300, 1, 3, "Dr. U. Okafor", "STF-CHE-01"),
-            ("CHE", "CHE 401", "Chemical Reaction Kinetics & Reactor Design", 400, 1, 4, "Prof. S. U. Eze", "STF-CHE-02"),
-            ("CHE", "CHE 501", "Process Dynamics, Control & Plant Design", 500, 1, 4, "Dr. L. Nwachukwu", "STF-CHE-03"),
-            # Civil Engineering (CVE)
-            ("CVE", "CVE 301", "Structural Mechanics & Analysis I", 300, 1, 3, "Dr. P. Audu", "STF-CVE-01"),
-            ("CVE", "CVE 401", "Design of Reinforced Concrete Structures", 400, 1, 4, "Prof. T. K. Danjuma", "STF-CVE-02"),
-            ("CVE", "CVE 501", "Geotechnical & Highway Foundation Engineering", 500, 1, 4, "Dr. G. Osho", "STF-CVE-03"),
-            # Computer Engineering (CPE)
-            ("CPE", "CPE 301", "Microprocessors & Embedded Systems", 300, 1, 3, "Engr. T. Obi", "STF-CPE-01"),
-            ("CPE", "CPE 401", "Computer Architecture & Digital System Design", 400, 1, 4, "Dr. A. M. Nsofor", "STF-CPE-02"),
-            ("CPE", "CPE 501", "Distributed Computing & Cyber-Physical Systems", 500, 1, 4, "Prof. V. Okeke", "STF-CPE-03"),
-            # Electrical/Electronic Engineering (EEE)
-            ("EEE", "EEE 301", "Electromagnetic Fields & Waves", 300, 1, 3, "Dr. J. Kalu", "STF-EEE-01"),
-            ("EEE", "EEE 401", "Control Engineering & Instrumentation", 400, 1, 4, "Prof. I. A. Bello", "STF-EEE-02"),
-            ("EEE", "EEE 501", "Power Systems Analysis & High Voltage", 500, 1, 4, "Dr. O. Fasanya", "STF-EEE-03"),
-            # Mechanical Engineering (MEE)
-            ("MEE", "MEE 301", "Fluid Mechanics II", 300, 1, 3, "Dr. A. Balogun", "STF-MEE-01"),
-            ("MEE", "MEE 401", "Applied Thermodynamics & Heat Transfer", 400, 1, 4, "Prof. C. N. Okafor", "STF-MEE-02"),
-            ("MEE", "MEE 501", "Tribology & Power Plant Engineering", 500, 1, 4, "Dr. H. Usman", "STF-MEE-03"),
-            # Production, Structural, Agricultural, Metallurgical, Mechatronics, Industrial, Marine
-            ("PRE", "PRE 401", "Manufacturing Technology & Machine Tools", 400, 1, 3, "Prof. O. A. Ibhadode", "STF-PRE-01"),
-            ("STE", "STE 401", "Advanced Matrix & Finite Element Structural Analysis", 400, 1, 4, "Prof. K. O. Olusola", "STF-STE-01"),
-            ("AGE", "AGE 401", "Irrigation, Drainage & Soil Water Engineering", 400, 1, 3, "Prof. A. O. Olatunji", "STF-AGE-01"),
-            ("MME", "MME 401", "Physical Metallurgy & Phase Transformations", 400, 1, 3, "Prof. M. N. Nebo", "STF-MME-01"),
-            ("MCE", "MCE 401", "Robotics, Actuators & Mechatronic System Design", 400, 1, 4, "Prof. S. A. Lawal", "STF-MCE-01"),
-            ("INE", "INE 401", "Operations Research & Ergonomics", 400, 1, 3, "Prof. B. O. Akinnuli", "STF-INE-01"),
-            ("MRE", "MRE 401", "Marine Propulsion Systems & Naval Architecture", 400, 1, 4, "Prof. D. T. Tamuno", "STF-MRE-01"),
+        # Production cleanup: remove legacy seeded demo sessions, demo students, and unedited demo courses
+        demo_session_uids = [
+            "SESS-PEE401-W1",
+            "SESS-PEE401-W2",
+            "SESS-PEE401-W3",
+            "SESS-PEE401-W4",
+            "SESS-PEE401-W5",
         ]
+        demo_sessions = db.query(LectureSession).filter(LectureSession.session_uid.in_(demo_session_uids)).all()
+        if demo_sessions:
+            demo_sids = [s.id for s in demo_sessions]
+            db.query(AttendanceRecord).filter(AttendanceRecord.session_id.in_(demo_sids)).delete(synchronize_session=False)
+            db.query(LectureSession).filter(LectureSession.id.in_(demo_sids)).delete(synchronize_session=False)
 
-        course_objs = {}
-        for d_code, c_code, title, lvl, sem, units, lect, staff_id in courses_seed:
-            c = Course(
-                department_id=dept_map[d_code].id,
-                course_code=c_code,
-                course_title=title,
-                level=lvl,
-                semester=sem,
-                credit_units=units,
-                lecturer_name=lect,
-                lecturer_staff_id=staff_id,
-                lecturer_pin_hash=hash_pin("1234"),
-            )
-            db.add(c)
-            db.flush()
-            course_objs[c_code] = c
+        demo_student_matrics = [
+            "ENG/220/4001", "ENG/123/4567", "UB6474386", "B1222329",
+            "PG2307676", "ENG/220/4006", "UB6474390", "B1222388",
+            "ENG/220/4009", "UB6474412", "B1222405", "PG2307701",
+            "ENG/230/1001", "UB6501122", "B1230455", "UB6474301",
+            "ENG/210/5002", "PG2108844",
+        ]
+        demo_students = db.query(Student).filter(Student.matric_no.in_(demo_student_matrics)).all()
+        if demo_students:
+            demo_st_ids = [st.id for st in demo_students]
+            db.query(AttendanceRecord).filter(AttendanceRecord.student_id.in_(demo_st_ids)).delete(synchronize_session=False)
+            db.query(Student).filter(Student.id.in_(demo_st_ids)).delete(synchronize_session=False)
+
+        demo_rep = db.query(CourseRep).filter(
+            CourseRep.full_name == "Chidi Okafor (300L Rep)",
+            CourseRep.matric_no == "ENG/230/1001",
+        ).first()
+        if demo_rep:
+            demo_rep.full_name = "300 Level Course Rep (PEE)"
+            demo_rep.matric_no = "PEE/300/REP01"
+
+        demo_course_pairs = {
+            ("STF-PEE-07", "Reservoir Rock & Fluid Properties Lab (2nd Sem)"),
+            ("STF-PEE-08", "Natural Gas Transmission & Processing (2nd Sem)"),
+            ("STF-PEE-09", "Subsea & Offshore Drilling Engineering (2nd Sem)"),
+            ("STF-PEE-10", "Enhanced Oil Recovery & Reservoir Simulation (2nd Sem)"),
+            ("STF-CHE-01", "Chemical Engineering Thermodynamics"),
+            ("STF-CHE-02", "Chemical Reaction Kinetics & Reactor Design"),
+            ("STF-CHE-03", "Process Dynamics, Control & Plant Design"),
+            ("STF-CVE-01", "Structural Mechanics & Analysis I"),
+            ("STF-CVE-02", "Design of Reinforced Concrete Structures"),
+            ("STF-CVE-03", "Geotechnical & Highway Foundation Engineering"),
+            ("STF-CPE-01", "Microprocessors & Embedded Systems"),
+            ("STF-CPE-02", "Computer Architecture & Digital System Design"),
+            ("STF-CPE-03", "Distributed Computing & Cyber-Physical Systems"),
+            ("STF-EEE-01", "Electromagnetic Fields & Waves"),
+            ("STF-EEE-02", "Control Engineering & Instrumentation"),
+            ("STF-EEE-03", "Power Systems Analysis & High Voltage"),
+            ("STF-MEE-01", "Fluid Mechanics II"),
+            ("STF-MEE-02", "Applied Thermodynamics & Heat Transfer"),
+            ("STF-MEE-03", "Tribology & Power Plant Engineering"),
+            ("STF-PRE-01", "Manufacturing Technology & Machine Tools"),
+            ("STF-STE-01", "Advanced Matrix & Finite Element Structural Analysis"),
+            ("STF-AGE-01", "Irrigation, Drainage & Soil Water Engineering"),
+            ("STF-MME-01", "Physical Metallurgy & Phase Transformations"),
+            ("STF-MCE-01", "Robotics, Actuators & Mechatronic System Design"),
+            ("STF-INE-01", "Operations Research & Ergonomics"),
+            ("STF-MRE-01", "Marine Propulsion Systems & Naval Architecture"),
+        }
+        demo_staff_ids = [pair[0] for pair in demo_course_pairs]
+        cand_demo_courses = db.query(Course).filter(Course.lecturer_staff_id.in_(demo_staff_ids)).all()
+        for dc in cand_demo_courses:
+            if (dc.lecturer_staff_id, dc.course_title) in demo_course_pairs:
+                has_sess = db.query(LectureSession).filter(LectureSession.course_id == dc.id).count()
+                if has_sess == 0:
+                    db.query(AttendanceRecord).filter(AttendanceRecord.course_id == dc.id).delete(synchronize_session=False)
+                    db.delete(dc)
 
         db.commit()
     except Exception as e:

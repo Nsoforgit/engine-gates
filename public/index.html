@@ -534,20 +534,12 @@
 
         <div id="gatePinGroup">
           <label id="gatePinLabel" class="block text-xs text-slate-300 font-medium mb-1">PIN</label>
-          <input type="password" id="gatePinInput" placeholder="Enter PIN (default: 1234)" class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-base sm:text-sm font-mono text-white min-h-[44px]" onkeydown="if(event.key==='Enter') submitPortalLogin()" />
-          <p id="gatePinHint" class="text-[11px] text-slate-500 mt-1">Default test PIN: <code class="text-emerald-400 font-mono">1234</code></p>
+          <input type="password" id="gatePinInput" placeholder="Enter PIN" class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-base sm:text-sm font-mono text-white min-h-[44px]" onkeydown="if(event.key==='Enter') submitPortalLogin()" />
         </div>
 
         <div id="gateStudentGroup" class="hidden">
           <label class="block text-xs text-slate-300 font-medium mb-1">Matric number</label>
-          <input type="text" id="gateMatricInput" value="ENG/123/4567" placeholder="e.g. ENG/123/4567" class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-base sm:text-sm font-mono text-white uppercase min-h-[44px]" onkeydown="if(event.key==='Enter') submitPortalLogin()" />
-          <div class="flex items-center gap-1.5 flex-wrap text-[11px] pt-2">
-            <span class="text-slate-500">Sample:</span>
-            <button type="button" onclick="document.getElementById('gateMatricInput').value='ENG/123/4567'" class="px-2 py-0.5 rounded bg-slate-800 text-emerald-300 font-mono min-h-[44px]">ENG/123/4567</button>
-            <button type="button" onclick="document.getElementById('gateMatricInput').value='UB6474386'" class="px-2 py-0.5 rounded bg-slate-800 text-emerald-300 font-mono min-h-[44px]">UB6474386</button>
-            <button type="button" onclick="document.getElementById('gateMatricInput').value='B1222329'" class="px-2 py-0.5 rounded bg-slate-800 text-emerald-300 font-mono min-h-[44px]">B1222329</button>
-            <button type="button" onclick="document.getElementById('gateMatricInput').value='PG2307676'" class="px-2 py-0.5 rounded bg-slate-800 text-emerald-300 font-mono min-h-[44px]">PG2307676</button>
-          </div>
+          <input type="text" id="gateMatricInput" placeholder="Enter matric number" class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-base sm:text-sm font-mono text-white uppercase min-h-[44px]" onkeydown="if(event.key==='Enter') submitPortalLogin()" />
         </div>
 
         <button onclick="submitPortalLogin()" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition shadow-lg shadow-emerald-500/20 min-h-[44px]">
@@ -911,7 +903,7 @@
           </div>
 
           <div class="flex flex-wrap gap-2 min-w-0">
-            <input type="text" id="studentLookupInput" value="ENG/123/4567" readonly class="flex-1 min-w-0 bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2 text-base sm:text-sm font-mono text-emerald-300 uppercase min-h-[44px]" />
+            <input type="text" id="studentLookupInput" value="" placeholder="Matric number" readonly class="flex-1 min-w-0 bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2 text-base sm:text-sm font-mono text-emerald-300 uppercase min-h-[44px]" />
             <button onclick="lockCurrentPortal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition min-h-[44px] shrink-0">
               Switch Account
             </button>
@@ -940,7 +932,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 min-w-0">
               <div class="min-w-0">
                 <label class="block text-xs text-slate-400 mb-1">Matric number</label>
-                <input type="text" id="studentSelfMatric" value="ENG/123/4567" readonly class="w-full min-w-0 bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2 text-base sm:text-xs font-mono text-emerald-400 uppercase min-h-[44px]" />
+                <input type="text" id="studentSelfMatric" value="" placeholder="Matric number" readonly class="w-full min-w-0 bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2 text-base sm:text-xs font-mono text-emerald-400 uppercase min-h-[44px]" />
               </div>
               <div class="min-w-0">
                 <label class="block text-xs text-amber-300 font-semibold mb-1">4-digit class PIN *</label>
