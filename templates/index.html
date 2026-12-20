@@ -475,6 +475,11 @@
     <div class="flex-1 overflow-y-auto p-4 space-y-4">
       <div id="drawerAuthSlot" class="space-y-1.5"></div>
       <div id="drawerControlsSlot" class="space-y-3"></div>
+      <div class="pt-3 border-t border-slate-800/80">
+        <button type="button" onclick="openCgpaCalculator()" class="w-full px-3.5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 transition min-h-[44px]">
+          <span>CGPA Calculator</span>
+        </button>
+      </div>
     </div>
   </aside>
 
@@ -771,7 +776,7 @@
             400 Level Student Enrollment
           </h2>
           <p id="courseRepSub" class="text-xs text-slate-300">
-            Rep: <b id="courseRepActiveName" class="text-emerald-400">400L Course Rep</b> (<span id="courseRepLockedLevelLabel">400 Level</span>)
+            Rep: <b id="courseRepActiveName" class="text-emerald-400">400L Course Rep</b><span id="courseRepLockedLevelLabel" class="hidden"></span>
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0 no-print">
@@ -804,15 +809,6 @@
                 <div class="w-36 h-44 rounded-full border-2 border-dashed border-emerald-400/50 shadow-[0_0_25px_rgba(16,185,129,0.18)]"></div>
               </div>
 
-              <div id="enrollCameraPlaceholder" class="relative z-10 text-center p-4 space-y-2 bg-slate-950/85 rounded-xl">
-                <p class="text-xs font-semibold text-white">Enrollment Camera</p>
-                <p class="text-[11px] text-slate-400 max-w-xs mx-auto">
-                  Center classmate's face inside the oval.
-                </p>
-                <button type="button" onclick="startEnrollCamera()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-xs font-semibold text-emerald-300 border border-emerald-500/40 transition min-h-[44px]">
-                  Open Camera
-                </button>
-              </div>
               <img id="enrollFallbackImg" class="hidden w-full h-full object-cover" alt="Enroll Camera Photo" />
 
               <div class="scan-line pointer-events-none"></div>
@@ -1016,6 +1012,99 @@
     </div>
   </div>
 
+  <!-- MODAL: CGPA CALCULATOR (5.00 SCALE) -->
+  <div id="cgpaModal" class="fixed inset-0 z-[70] hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="glass rounded-2xl max-w-2xl w-full p-4 sm:p-6 border border-slate-700 space-y-4 max-h-[88dvh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 class="font-display text-lg font-bold text-white">CGPA Calculator</h3>
+          <p id="cgpaDeptSub" class="text-xs text-slate-400">5.00 Engineering Grading Scale</p>
+        </div>
+        <button type="button" onclick="closeModal('cgpaModal')" aria-label="Close CGPA calculator" class="w-11 h-11 min-h-[44px] rounded-xl flex items-center justify-center text-slate-400 hover:text-white transition">✕</button>
+      </div>
+
+      <!-- Summary Results -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800">
+          <p class="text-[11px] font-mono uppercase text-slate-400">Selected GPA</p>
+          <p id="cgpaCurrentGpaVal" class="font-display text-2xl font-bold text-emerald-400 mt-0.5">0.00</p>
+          <p id="cgpaCurrentUnitsSub" class="text-[11px] font-mono text-slate-400 mt-0.5">0 units • 0 pts</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800">
+          <p class="text-[11px] font-mono uppercase text-slate-400">Cumulative CGPA</p>
+          <p id="cgpaTotalVal" class="font-display text-2xl font-bold text-white mt-0.5">0.00</p>
+          <p id="cgpaTotalUnitsSub" class="text-[11px] font-mono text-slate-400 mt-0.5">0 total units</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800 flex flex-col justify-between">
+          <p class="text-[11px] font-mono uppercase text-slate-400">Standing</p>
+          <p id="cgpaClassBadge" class="font-display text-sm font-bold text-emerald-300 mt-1">Select course grades</p>
+          <p class="text-[10px] font-mono text-slate-500 mt-0.5">A=5 B=4 C=3 D=2 E=1 F=0</p>
+        </div>
+      </div>
+
+      <!-- Filters & Custom Course -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Level</label>
+          <select id="cgpaLevelSelect" onchange="renderCgpaCourseRows()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base sm:text-xs font-mono text-white min-h-[44px]">
+            <option value="300">300 Level</option>
+            <option value="400" selected>400 Level</option>
+            <option value="500">500 Level</option>
+            <option value="0">All Levels (300L-500L)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Semester</label>
+          <select id="cgpaSemesterSelect" onchange="renderCgpaCourseRows()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base sm:text-xs font-mono text-white min-h-[44px]">
+            <option value="1" selected>1st Semester</option>
+            <option value="2">2nd Semester</option>
+            <option value="0">1st &amp; 2nd Semester</option>
+          </select>
+        </div>
+        <div class="flex items-end">
+          <button type="button" onclick="addCustomCgpaCourse()" class="w-full px-3 py-2 rounded-xl bg-slate-800 text-slate-200 border border-slate-700 text-xs font-semibold transition min-h-[44px]">
+            + Custom Course
+          </button>
+        </div>
+      </div>
+
+      <!-- Optional Prior Cumulative Inputs -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3 rounded-xl bg-slate-950/70 border border-slate-800">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Previous CGPA (optional)</label>
+          <input type="number" id="cgpaPrevGpa" step="0.01" min="0" max="5" placeholder="e.g. 4.15" oninput="recalculateCgpa()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base sm:text-xs font-mono text-white min-h-[44px]" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Previous Total Units (optional)</label>
+          <input type="number" id="cgpaPrevUnits" step="1" min="0" max="300" placeholder="e.g. 90" oninput="recalculateCgpa()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base sm:text-xs font-mono text-white min-h-[44px]" />
+        </div>
+      </div>
+
+      <!-- Course List Table -->
+      <div class="overflow-x-auto rounded-xl border border-slate-800">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-800 text-[11px] font-mono uppercase text-slate-400 bg-slate-950/50">
+              <th class="py-2.5 px-3">Course</th>
+              <th class="py-2.5 px-3 w-24">Units</th>
+              <th class="py-2.5 px-3 w-36">Grade</th>
+            </tr>
+          </thead>
+          <tbody id="cgpaCoursesTbody"></tbody>
+        </table>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-1 flex-wrap">
+        <button type="button" onclick="resetCgpaCalculator()" class="px-3.5 py-2 rounded-xl bg-slate-800 text-slate-300 border border-slate-700 text-xs font-semibold transition min-h-[44px]">
+          Clear Grades
+        </button>
+        <button type="button" onclick="closeModal('cgpaModal')" class="px-5 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs transition min-h-[44px]">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: DATA & BIOMETRIC PRIVACY CONSENT NOTICE -->
   <div id="privacyConsentModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass rounded-2xl max-w-lg w-full p-6 border border-slate-700 space-y-4 max-h-[85dvh] overflow-y-auto">
@@ -1109,9 +1198,15 @@
           <label class="block text-xs text-slate-400 mb-1">Lecturer(s) (separate co-lecturers with &amp; or ,)</label>
           <input type="text" id="newCourseLecturer" placeholder="e.g. Prof. Oyeneyin &amp; Engr. Omoregbe" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base sm:text-sm text-white min-h-[44px]" />
         </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Course PIN</label>
-          <input type="password" id="newCoursePin" value="1234" placeholder="Default: 1234" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base sm:text-xs font-mono text-white min-h-[44px]" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Credit units</label>
+            <input type="number" id="newCourseCredits" value="3" min="1" max="10" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base sm:text-xs font-mono text-white min-h-[44px]" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Course PIN</label>
+            <input type="password" id="newCoursePin" value="1234" placeholder="Enter PIN" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base sm:text-xs font-mono text-white min-h-[44px]" />
+          </div>
         </div>
         <button onclick="submitNewCourse()" id="addCourseSubmitBtn" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px]">
           Add Course
@@ -1158,9 +1253,15 @@
           <label class="block text-xs text-slate-400 mb-1">Lecturer(s)</label>
           <input type="text" id="editCourseLecturer" placeholder="e.g. Prof. Oyeneyin &amp; Engr. Omoregbe" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base sm:text-sm text-white min-h-[44px]" />
         </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">New PIN (optional)</label>
-          <input type="password" id="editCoursePin" placeholder="Leave blank to keep current PIN" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base sm:text-xs font-mono text-white min-h-[44px]" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Credit units</label>
+            <input type="number" id="editCourseCredits" value="3" min="1" max="10" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base sm:text-xs font-mono text-white min-h-[44px]" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">New PIN (optional)</label>
+            <input type="password" id="editCoursePin" placeholder="Keep current PIN" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base sm:text-xs font-mono text-white min-h-[44px]" />
+          </div>
         </div>
         <div class="flex items-center gap-2 pt-1">
           <button onclick="submitEditCourse()" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition shadow-lg shadow-emerald-500/20 min-h-[44px]">
@@ -1951,11 +2052,12 @@
             <div class="p-4 sm:p-5 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 min-w-0">
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-xs font-bold">${course.course_code}</span>
+                  <span class="px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-xs font-bold">${escapeHtml(course.course_code)}</span>
                   <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono text-xs">${course.level}L</span>
                   ${semBadge}
-                  <h3 class="font-display font-bold text-base sm:text-lg text-white break-words">${course.course_title}</h3>
-                  <button onclick="openEditCourseModal(${course.course_id}, '${safeCode}', ${course.level}, ${course.semester || 1}, '${safeTitle}', '${safeLecturer}')" class="no-print px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 text-xs font-medium transition flex items-center gap-1 min-h-[44px]">
+                  <span class="px-2 py-0.5 rounded bg-slate-800 text-emerald-300 font-mono text-xs">${course.credit_units || 3}U</span>
+                  <h3 class="font-display font-bold text-base sm:text-lg text-white break-words">${escapeHtml(course.course_title)}</h3>
+                  <button onclick="openEditCourseModal(${course.course_id}, '${safeCode}', ${course.level}, ${course.semester || 1}, '${safeTitle}', '${safeLecturer}', ${course.credit_units || 3})" class="no-print px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 text-xs font-medium transition flex items-center gap-1 min-h-[44px]">
                     Edit
                   </button>
                 </div>
@@ -2430,6 +2532,13 @@
     // =========================================================================
     // ISOLATED LEVEL COURSE REP WORKSPACE, BIOMETRIC KIOSK & OFFLINE SYNC
     // =========================================================================
+    function formatRepDisplayName(rawName, lvl) {
+      const clean = String(rawName || '').trim();
+      if (!clean) return `${lvl}L Course Rep`;
+      const hasLevelOrRole = new RegExp(`(${lvl}|\\bcr\\b|\\brep\\b|level)`, 'i').test(clean);
+      return hasLevelOrRole ? clean : `${clean} (${lvl}L CR)`;
+    }
+
     function renderIsolatedCourseRepWorkspace() {
       const repSess = getActiveRoleSession('courserep');
       if (!repSess || !repSess.level) return;
@@ -2441,18 +2550,21 @@
         full_name: repSess.rep_name || `${lvl}L Course Rep`,
         matric_no: repSess.rep_matric || ''
       };
+      const cleanRepLabel = formatRepDisplayName(repObj.full_name, lvl);
 
       document.getElementById('courseRepIsolatedBadge').textContent = `${lvl} Level Course Rep`;
       document.getElementById('courseRepDeptPill').textContent = `${deptText}`;
       document.getElementById('courseRepHeading').textContent = `${lvl} Level Student Enrollment`;
-      document.getElementById('courseRepActiveName').textContent = `${repObj.full_name} (${repObj.matric_no || lvl + 'L'})`;
-      document.getElementById('courseRepLockedLevelLabel').textContent = `${lvl} Level`;
+      document.getElementById('courseRepActiveName').textContent = repObj.matric_no
+        ? `${cleanRepLabel} (${repObj.matric_no})`
+        : cleanRepLabel;
+      document.getElementById('courseRepLockedLevelLabel').textContent = '';
       document.getElementById('kioskLevelTitle').textContent = `Attendance (${lvl}L)`;
       document.getElementById('enrollCardTitle').textContent = `Enroll ${lvl}L Student`;
 
       const enrollLvlSel = document.getElementById('enrollLevel');
       enrollLvlSel.innerHTML = `<option value="${lvl}" selected>${lvl} Level</option>`;
-      document.getElementById('enrollRepName').value = `${repObj.full_name} (${lvl}L Course Rep)`;
+      document.getElementById('enrollRepName').value = cleanRepLabel;
 
       const levelStudents = state.allDeptStudents.filter(st => Number(st.level) === lvl);
       const box = document.getElementById('courseRepLevelStudentsContainer');
@@ -3150,6 +3262,244 @@
       if (cb) cb.checked = true;
       closeModal('privacyConsentModal');
     }
+
+    // =========================================================================
+    // CGPA CALCULATOR (5.00 SCALE, SYNCED WITH DEPARTMENT COURSES & CREDITS)
+    // =========================================================================
+    let cgpaStore = JSON.parse(localStorage.getItem('eng_cgpa_calc_v1') || '{"grades":{},"units":{},"custom":[],"prevGpa":"","prevUnits":""}');
+
+    function saveCgpaStore() {
+      localStorage.setItem('eng_cgpa_calc_v1', JSON.stringify(cgpaStore));
+    }
+
+    function openCgpaCalculator() {
+      closeHeaderMenu();
+      const currDept = state.departments.find(d => d.id === state.selectedDeptId);
+      const deptSub = document.getElementById('cgpaDeptSub');
+      if (deptSub) {
+        deptSub.textContent = currDept
+          ? `${currDept.name} (${currDept.code}) • 5.00 Scale`
+          : '5.00 Engineering Grading Scale';
+      }
+      const lvlSel = document.getElementById('cgpaLevelSelect');
+      const semSel = document.getElementById('cgpaSemesterSelect');
+      if (lvlSel) lvlSel.value = String(state.selectedLevel !== undefined ? state.selectedLevel : 400);
+      if (semSel) semSel.value = String(state.selectedSemester !== undefined ? state.selectedSemester : 1);
+
+      const prevGpaEl = document.getElementById('cgpaPrevGpa');
+      const prevUnitsEl = document.getElementById('cgpaPrevUnits');
+      if (prevGpaEl) prevGpaEl.value = cgpaStore.prevGpa || '';
+      if (prevUnitsEl) prevUnitsEl.value = cgpaStore.prevUnits || '';
+
+      renderCgpaCourseRows();
+      openModal('cgpaModal');
+    }
+
+    function getFilteredCgpaDeptCourses() {
+      const lvl = parseInt(document.getElementById('cgpaLevelSelect')?.value || '0', 10);
+      const sem = parseInt(document.getElementById('cgpaSemesterSelect')?.value || '0', 10);
+      const list = state.allDeptCourses.length ? state.allDeptCourses : state.courses;
+      return list.filter(c => {
+        if (lvl && Number(c.level) !== lvl) return false;
+        if (sem && Number(c.semester || 1) !== sem) return false;
+        return true;
+      });
+    }
+
+    function renderCgpaCourseRows() {
+      const tbody = document.getElementById('cgpaCoursesTbody');
+      if (!tbody) return;
+      const deptCourses = getFilteredCgpaDeptCourses();
+      const customRows = Array.isArray(cgpaStore.custom) ? cgpaStore.custom : [];
+
+      const gradeOptions = (selectedVal) => [
+        ['', 'Select'],
+        ['5', 'A (5)'],
+        ['4', 'B (4)'],
+        ['3', 'C (3)'],
+        ['2', 'D (2)'],
+        ['1', 'E (1)'],
+        ['0', 'F (0)']
+      ].map(([v, label]) =>
+        `<option value="${v}" ${String(selectedVal ?? '') === v ? 'selected' : ''}>${label}</option>`
+      ).join('');
+
+      const deptHtml = deptCourses.map(c => {
+        const key = `course_${c.id}`;
+        const units = cgpaStore.units[key] !== undefined ? cgpaStore.units[key] : (c.credit_units || 3);
+        const grade = cgpaStore.grades[key] !== undefined ? cgpaStore.grades[key] : '';
+        return `
+          <tr class="border-b border-slate-800/60">
+            <td class="py-2.5 px-3">
+              <div class="font-mono text-xs font-bold text-white">${escapeHtml(c.course_code)}</div>
+              <div class="text-[11px] text-slate-400">${escapeHtml(c.course_title)}</div>
+            </td>
+            <td class="py-2.5 px-3">
+              <input type="number" min="1" max="10" value="${units}" onchange="onCgpaUnitChange('${key}', this.value)" class="w-16 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-base sm:text-xs font-mono text-center text-white min-h-[44px]" />
+            </td>
+            <td class="py-2.5 px-3">
+              <select onchange="onCgpaGradeChange('${key}', this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-base sm:text-xs font-mono text-white min-h-[44px]">
+                ${gradeOptions(grade)}
+              </select>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const customHtml = customRows.map((cr, idx) => `
+        <tr class="border-b border-slate-800/60">
+          <td class="py-2.5 px-3">
+            <div class="flex items-center gap-1.5">
+              <input type="text" value="${escapeHtml(cr.code || '')}" placeholder="e.g. GST 111" oninput="onCgpaCustomNameChange(${idx}, this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-base sm:text-xs font-mono uppercase text-white min-h-[44px]" />
+              <button type="button" onclick="removeCustomCgpaCourse(${idx})" aria-label="Remove custom course" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-bold min-h-[44px]">✕</button>
+            </div>
+          </td>
+          <td class="py-2.5 px-3">
+            <input type="number" min="1" max="10" value="${cr.units || 3}" onchange="onCgpaCustomUnitChange(${idx}, this.value)" class="w-16 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-base sm:text-xs font-mono text-center text-white min-h-[44px]" />
+          </td>
+          <td class="py-2.5 px-3">
+            <select onchange="onCgpaCustomGradeChange(${idx}, this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-base sm:text-xs font-mono text-white min-h-[44px]">
+              ${gradeOptions(cr.grade)}
+            </select>
+          </td>
+        </tr>
+      `).join('');
+
+      tbody.innerHTML = (deptHtml + customHtml) || `
+        <tr>
+          <td colspan="3" class="py-6 px-3 text-center text-xs text-slate-400">
+            No registered courses for this level and semester. Use "+ Custom Course" or switch filters above.
+          </td>
+        </tr>
+      `;
+      recalculateCgpa();
+    }
+
+    function onCgpaUnitChange(key, val) {
+      const n = Math.min(10, Math.max(1, parseInt(val, 10) || 3));
+      cgpaStore.units[key] = n;
+      saveCgpaStore();
+      recalculateCgpa();
+    }
+
+    function onCgpaGradeChange(key, val) {
+      cgpaStore.grades[key] = val;
+      saveCgpaStore();
+      recalculateCgpa();
+    }
+
+    function addCustomCgpaCourse() {
+      if (!Array.isArray(cgpaStore.custom)) cgpaStore.custom = [];
+      cgpaStore.custom.push({ code: '', units: 3, grade: '' });
+      saveCgpaStore();
+      renderCgpaCourseRows();
+    }
+
+    function removeCustomCgpaCourse(idx) {
+      if (!Array.isArray(cgpaStore.custom)) return;
+      cgpaStore.custom.splice(idx, 1);
+      saveCgpaStore();
+      renderCgpaCourseRows();
+    }
+
+    function onCgpaCustomNameChange(idx, val) {
+      if (!cgpaStore.custom[idx]) return;
+      cgpaStore.custom[idx].code = val;
+      saveCgpaStore();
+    }
+
+    function onCgpaCustomUnitChange(idx, val) {
+      if (!cgpaStore.custom[idx]) return;
+      cgpaStore.custom[idx].units = Math.min(10, Math.max(1, parseInt(val, 10) || 3));
+      saveCgpaStore();
+      recalculateCgpa();
+    }
+
+    function onCgpaCustomGradeChange(idx, val) {
+      if (!cgpaStore.custom[idx]) return;
+      cgpaStore.custom[idx].grade = val;
+      saveCgpaStore();
+      recalculateCgpa();
+    }
+
+    function getDegreeClassLabel(cgpa) {
+      if (cgpa >= 4.5) return 'First Class (4.50 - 5.00)';
+      if (cgpa >= 3.5) return 'Second Class Upper (3.50 - 4.49)';
+      if (cgpa >= 2.4) return 'Second Class Lower (2.40 - 3.49)';
+      if (cgpa >= 1.5) return 'Third Class (1.50 - 2.39)';
+      if (cgpa >= 1.0) return 'Pass (1.00 - 1.49)';
+      return 'Below Pass (< 1.00)';
+    }
+
+    function recalculateCgpa() {
+      const deptCourses = getFilteredCgpaDeptCourses();
+      const customRows = Array.isArray(cgpaStore.custom) ? cgpaStore.custom : [];
+      let currUnits = 0;
+      let currPoints = 0;
+
+      deptCourses.forEach(c => {
+        const key = `course_${c.id}`;
+        const gRaw = cgpaStore.grades[key];
+        if (gRaw !== undefined && gRaw !== '') {
+          const u = Number(cgpaStore.units[key] !== undefined ? cgpaStore.units[key] : (c.credit_units || 3));
+          const g = Number(gRaw);
+          if (Number.isFinite(u) && u > 0 && Number.isFinite(g)) {
+            currUnits += u;
+            currPoints += u * g;
+          }
+        }
+      });
+
+      customRows.forEach(cr => {
+        if (cr.grade !== undefined && cr.grade !== '') {
+          const u = Number(cr.units || 3);
+          const g = Number(cr.grade);
+          if (Number.isFinite(u) && u > 0 && Number.isFinite(g)) {
+            currUnits += u;
+            currPoints += u * g;
+          }
+        }
+      });
+
+      const prevGpaRaw = document.getElementById('cgpaPrevGpa')?.value ?? '';
+      const prevUnitsRaw = document.getElementById('cgpaPrevUnits')?.value ?? '';
+      cgpaStore.prevGpa = prevGpaRaw;
+      cgpaStore.prevUnits = prevUnitsRaw;
+      saveCgpaStore();
+
+      const prevGpa = parseFloat(prevGpaRaw);
+      const prevUnits = parseInt(prevUnitsRaw, 10);
+      const hasPrev = Number.isFinite(prevGpa) && prevGpa >= 0 && prevGpa <= 5 && Number.isFinite(prevUnits) && prevUnits > 0;
+
+      const currGpa = currUnits > 0 ? (currPoints / currUnits) : 0;
+      const totalUnits = currUnits + (hasPrev ? prevUnits : 0);
+      const totalPoints = currPoints + (hasPrev ? (prevGpa * prevUnits) : 0);
+      const cumulativeCgpa = totalUnits > 0 ? (totalPoints / totalUnits) : 0;
+
+      const currGpaEl = document.getElementById('cgpaCurrentGpaVal');
+      const currUnitsEl = document.getElementById('cgpaCurrentUnitsSub');
+      const totValEl = document.getElementById('cgpaTotalVal');
+      const totUnitsEl = document.getElementById('cgpaTotalUnitsSub');
+      const badgeEl = document.getElementById('cgpaClassBadge');
+
+      if (currGpaEl) currGpaEl.textContent = currGpa.toFixed(2);
+      if (currUnitsEl) currUnitsEl.textContent = `${currUnits} units • ${currPoints} pts`;
+      if (totValEl) totValEl.textContent = cumulativeCgpa.toFixed(2);
+      if (totUnitsEl) totUnitsEl.textContent = `${totalUnits} total units`;
+      if (badgeEl) {
+        badgeEl.textContent = totalUnits > 0 ? getDegreeClassLabel(cumulativeCgpa) : 'Select course grades';
+      }
+    }
+
+    function resetCgpaCalculator() {
+      cgpaStore = { grades: {}, units: {}, custom: [], prevGpa: '', prevUnits: '' };
+      saveCgpaStore();
+      const prevGpaEl = document.getElementById('cgpaPrevGpa');
+      const prevUnitsEl = document.getElementById('cgpaPrevUnits');
+      if (prevGpaEl) prevGpaEl.value = '';
+      if (prevUnitsEl) prevUnitsEl.value = '';
+      renderCgpaCourseRows();
+    }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
     function toggleInfoTip(id) {
       const el = document.getElementById(id);
@@ -3192,16 +3542,18 @@
       document.getElementById('newCourseCode').placeholder = `e.g. ${deptCode} ${lvl + (sem === 2 ? 2 : 1)}`;
       document.getElementById('newCourseLevel').value = String(lvl);
       document.getElementById('newCourseSemester').value = String(sem);
+      document.getElementById('newCourseCredits').value = '3';
       openModal('courseModal');
     }
 
-    function openEditCourseModal(courseId, code, level, semester, title, lecturer) {
+    function openEditCourseModal(courseId, code, level, semester, title, lecturer, creditUnits = 3) {
       document.getElementById('editCourseId').value = courseId;
       document.getElementById('editCourseCode').value = code;
       document.getElementById('editCourseLevel').value = String(level);
       document.getElementById('editCourseSemester').value = String(semester || 1);
       document.getElementById('editCourseTitle').value = title;
       document.getElementById('editCourseLecturer').value = lecturer;
+      document.getElementById('editCourseCredits').value = String(creditUnits || 3);
       document.getElementById('editCoursePin').value = '';
       openModal('editCourseModal');
     }
@@ -3213,10 +3565,14 @@
       const semester = parseInt(document.getElementById('editCourseSemester').value, 10);
       const course_title = document.getElementById('editCourseTitle').value.trim();
       const lecturer_name = document.getElementById('editCourseLecturer').value.trim();
+      const credit_units = parseInt(document.getElementById('editCourseCredits').value, 10);
       const lecturer_pin = document.getElementById('editCoursePin').value.trim();
 
       if (!course_code || !course_title || !lecturer_name) {
-        return showToast('Please fill all course fields before saving.', 'error');
+        return showToast('Fill all course fields before saving.', 'error');
+      }
+      if (!Number.isFinite(credit_units) || credit_units < 1 || credit_units > 10) {
+        return showToast('Credit units must be between 1 and 10.', 'error');
       }
 
       const res = await fetch(`/api/courses/${courseId}`, {
@@ -3228,6 +3584,7 @@
           semester,
           course_title,
           lecturer_name,
+          credit_units,
           lecturer_pin: lecturer_pin || null
         })
       });
@@ -3293,8 +3650,12 @@
       const semester = parseInt(document.getElementById('newCourseSemester').value, 10);
       const course_title = document.getElementById('newCourseTitle').value.trim();
       const lecturer_name = document.getElementById('newCourseLecturer').value.trim();
+      const credit_units = parseInt(document.getElementById('newCourseCredits').value, 10);
       const lecturer_pin = document.getElementById('newCoursePin').value.trim() || '1234';
       if (!course_code || !course_title || !lecturer_name) return showToast('Fill all course fields', 'error');
+      if (!Number.isFinite(credit_units) || credit_units < 1 || credit_units > 10) {
+        return showToast('Credit units must be between 1 and 10.', 'error');
+      }
 
       if (btn) {
         btn.disabled = true;
@@ -3310,7 +3671,7 @@
             course_title,
             level,
             semester,
-            credit_units: 3,
+            credit_units,
             lecturer_name,
             lecturer_pin,
             lecturer_staff_id: `STF-${course_code.replace(/\s+/g, '')}`
@@ -3323,6 +3684,7 @@
         document.getElementById('newCourseCode').value = '';
         document.getElementById('newCourseTitle').value = '';
         document.getElementById('newCourseLecturer').value = '';
+        document.getElementById('newCourseCredits').value = '3';
         document.getElementById('newCoursePin').value = '1234';
         showToast(data.message, data.already_existed ? 'warn' : 'success');
         if (state.selectedSemester !== 0 && state.selectedSemester !== semester) {
