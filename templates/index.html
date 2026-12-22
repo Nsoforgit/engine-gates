@@ -304,10 +304,29 @@
       50% { top: 88%; opacity: 1; }
       100% { top: 8%; opacity: 0.6; }
     }
+    @media (max-width: 639px) {
+      #mainStickyHeader,
+      #mobileBottomNav {
+        transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+        will-change: transform;
+      }
+      #mainStickyHeader.scroll-hidden {
+        transform: translateY(-100%);
+      }
+      #mobileBottomNav.scroll-hidden {
+        transform: translateY(100%);
+      }
+    }
     @media print {
       .no-print { display: none !important; }
       body { background: #fff !important; color: #000 !important; }
       .glass { background: #fff !important; border: 1px solid #ccc !important; color: #000 !important; }
+      body.printing-single-hod-course .hod-course-card:not(.print-target-course) {
+        display: none !important;
+      }
+      body.printing-lecturer-course #panel-lecturer > div:not(#lecturerCourseAttendanceContainer) {
+        display: none !important;
+      }
     }
   </style>
   <!-- Vercel Speed Insights -->
@@ -446,7 +465,7 @@
   </aside>
 
   <!-- MOBILE THUMB-ZONE BOTTOM NAVIGATION BAR (49pt+ Ergonomic Reach on Smartphones) -->
-  <nav aria-label="Mobile Role Navigation" class="sm:hidden fixed bottom-0 left-0 right-0 z-50 bg-slate-950/95 backdrop-blur-xl border-t border-slate-800 safe-bottom-nav no-print">
+  <nav id="mobileBottomNav" aria-label="Mobile Role Navigation" class="sm:hidden fixed bottom-0 left-0 right-0 z-50 bg-slate-950/95 backdrop-blur-xl border-t border-slate-800 safe-bottom-nav no-print">
     <div class="grid grid-cols-4 gap-1 px-2 pt-1.5">
       <button type="button" onclick="switchRoleTab('hod')" id="mob-tab-hod" class="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-semibold min-h-[44px]">
         <span id="mobLockIcon-hod" class="text-[10px] leading-none"></span>
@@ -1363,6 +1382,10 @@
       const backdrop = document.getElementById('mobileDrawerBackdrop');
       const btn = document.getElementById('headerHamburgerBtn');
       if (!drawer || !backdrop) return;
+      const header = document.getElementById('mainStickyHeader');
+      const mobileNav = document.getElementById('mobileBottomNav');
+      if (header) header.classList.remove('scroll-hidden');
+      if (mobileNav) mobileNav.classList.remove('scroll-hidden');
       drawer.classList.remove('-translate-x-full');
       backdrop.classList.remove('hidden');
       if (btn) btn.setAttribute('aria-expanded', 'true');
@@ -2046,7 +2069,7 @@
         }).join('');
 
         return `
-          <div class="glass rounded-2xl border border-slate-800 overflow-hidden min-w-0">
+          <div data-hod-course-id="${course.course_id}" class="hod-course-card glass rounded-2xl border border-slate-800 overflow-hidden min-w-0">
             <div class="p-4 sm:p-5 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 min-w-0">
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
@@ -2057,6 +2080,9 @@
                   <h3 class="font-display font-bold text-base sm:text-lg text-white break-words">${escapeHtml(course.course_title)}</h3>
                   <button onclick="openEditCourseModal(${course.course_id}, '${safeCode}', ${course.level}, ${course.semester || 1}, '${safeTitle}', '${safeLecturer}', ${course.credit_units || 3})" class="no-print px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 text-xs font-medium transition flex items-center gap-1 min-h-[44px]">
                     Edit
+                  </button>
+                  <button type="button" onclick="printSingleHodCourse(${course.course_id})" class="no-print px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition flex items-center gap-1 min-h-[44px]">
+                    Print
                   </button>
                 </div>
                 <p class="text-xs text-slate-400 mt-1 break-words">
@@ -2211,6 +2237,9 @@
                 <div class="flex items-center gap-2 text-xs font-mono">
                   <span title="Eligible (≥70%)" class="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">✓ <b>${cRep.eligible_count}</b></span>
                   <span title="Barred (<70%)" class="px-2.5 py-1 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300">✕ <b>${cRep.barred_count}</b></span>
+                  <button type="button" onclick="printLecturerCourse()" class="no-print px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold text-xs transition min-h-[44px]">
+                    Print
+                  </button>
                 </div>
               </div>
               <div class="overflow-x-auto">
@@ -3254,6 +3283,32 @@
     // =========================================================================
     // MODALS FOR HOD PROFILE, DEPARTMENTS & COURSES (ADD, EDIT, DELETE)
     // =========================================================================
+    function printSingleHodCourse(courseId) {
+      const target = document.querySelector(`[data-hod-course-id="${courseId}"]`);
+      if (!target) return;
+      document.body.classList.add('printing-single-hod-course');
+      target.classList.add('print-target-course');
+      const cleanup = () => {
+        document.body.classList.remove('printing-single-hod-course');
+        target.classList.remove('print-target-course');
+        window.removeEventListener('afterprint', cleanup);
+      };
+      window.addEventListener('afterprint', cleanup);
+      window.print();
+      setTimeout(cleanup, 1200);
+    }
+
+    function printLecturerCourse() {
+      document.body.classList.add('printing-lecturer-course');
+      const cleanup = () => {
+        document.body.classList.remove('printing-lecturer-course');
+        window.removeEventListener('afterprint', cleanup);
+      };
+      window.addEventListener('afterprint', cleanup);
+      window.print();
+      setTimeout(cleanup, 1200);
+    }
+
     function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
     function acceptPrivacyConsentModal() {
       const cb = document.getElementById('enrollPrivacyConsent');
@@ -3774,6 +3829,34 @@
       document.addEventListener('touchmove', (e) => {
         if (e.touches && e.touches.length > 1) e.preventDefault();
       }, { passive: false });
+
+      let lastScrollY = window.scrollY || 0;
+      window.addEventListener('scroll', () => {
+        const header = document.getElementById('mainStickyHeader');
+        const mobileNav = document.getElementById('mobileBottomNav');
+        const drawer = document.getElementById('mobileLeftDrawer');
+        if (!header || !mobileNav) return;
+
+        if (window.innerWidth >= 640 || (drawer && !drawer.classList.contains('-translate-x-full'))) {
+          header.classList.remove('scroll-hidden');
+          mobileNav.classList.remove('scroll-hidden');
+          lastScrollY = window.scrollY || 0;
+          return;
+        }
+
+        const currentY = window.scrollY || 0;
+        if (currentY <= 40) {
+          header.classList.remove('scroll-hidden');
+          mobileNav.classList.remove('scroll-hidden');
+        } else if (currentY - lastScrollY > 10) {
+          header.classList.add('scroll-hidden');
+          mobileNav.classList.add('scroll-hidden');
+        } else if (lastScrollY - currentY > 8) {
+          header.classList.remove('scroll-hidden');
+          mobileNav.classList.remove('scroll-hidden');
+        }
+        lastScrollY = currentY;
+      }, { passive: true });
       updateNetworkUI();
       await loadDepartments();
       renderSecurityState();
