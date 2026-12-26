@@ -2082,7 +2082,7 @@
                     Edit
                   </button>
                   <button type="button" onclick="printSingleHodCourse(${course.course_id})" class="no-print px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition flex items-center gap-1 min-h-[44px]">
-                    Print
+                    Export CSV
                   </button>
                 </div>
                 <p class="text-xs text-slate-400 mt-1 break-words">
@@ -2238,7 +2238,7 @@
                   <span title="Eligible (≥70%)" class="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">✓ <b>${cRep.eligible_count}</b></span>
                   <span title="Barred (<70%)" class="px-2.5 py-1 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300">✕ <b>${cRep.barred_count}</b></span>
                   <button type="button" onclick="printLecturerCourse()" class="no-print px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold text-xs transition min-h-[44px]">
-                    Print
+                    Export CSV
                   </button>
                 </div>
               </div>
@@ -3283,30 +3283,86 @@
     // =========================================================================
     // MODALS FOR HOD PROFILE, DEPARTMENTS & COURSES (ADD, EDIT, DELETE)
     // =========================================================================
+    function downloadCleanCourseCsv(course, deptInfo) {
+      if (!course) return showToast('Course attendance data is not loaded yet.', 'warn');
+      const escCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+      const semText = course.semester === 2 ? 'Second Semester' : 'First Semester';
+      const now = new Date();
+      const dateStr = now.toISOString().slice(0, 10);
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const minPct = (deptInfo && deptInfo.min_attendance_pct) ? deptInfo.min_attendance_pct : 70;
+      const deptLabel = deptInfo ? `${deptInfo.name} (${deptInfo.code})` : 'Faculty of Engineering';
+      const hodLabel = (deptInfo && deptInfo.hod_name) ? deptInfo.hod_name : 'Head of Department';
+
+      const rows = [
+        ['ENGINE GATES - OFFICIAL COURSE ATTENDANCE & EXAM ELIGIBILITY REPORT'],
+        [],
+        ['Department', deptLabel],
+        ['Head of Department', hodLabel],
+        ['Course Code', course.course_code],
+        ['Course Title', course.course_title],
+        ['Level & Semester', `${course.level} Level - ${semText}`],
+        ['Credit Units', `${course.credit_units || 3} Units`],
+        ['Assigned Lecturer(s)', course.lecturer_name || 'Course Lecturer'],
+        ['Total Classes Held', course.total_sessions_held || 0],
+        ['Minimum Exam Eligibility Threshold', `${minPct}%`],
+        ['Report Generated On', `${dateStr} ${timeStr}`],
+        [],
+        ['ATTENDANCE SUMMARY'],
+        ['Total Registered Students', course.total_students || (course.students ? course.students.length : 0)],
+        ['Eligible for Examination (70% and above)', course.eligible_count || 0],
+        ['Barred from Examination (Below 70%)', course.barred_count || 0],
+        [],
+        [
+          'S/N',
+          'Matriculation Number',
+          'Student Full Name',
+          'Classes Attended',
+          'Total Classes Held',
+          'Attendance Rate',
+          'Exam Eligibility Status',
+          'Additional Classes Needed'
+        ]
+      ];
+
+      (course.students || []).forEach((st, idx) => {
+        rows.push([
+          idx + 1,
+          st.matric_no,
+          st.full_name,
+          st.attended_classes,
+          st.total_classes,
+          `${st.attendance_pct}%`,
+          st.exam_eligible ? 'Eligible for Exam' : `Barred (Below ${minPct}%)`,
+          st.shortfall_classes || 0
+        ]);
+      });
+
+      const csvBody = '\uFEFF' + rows.map(r => r.map(escCsv).join(',')).join('\r\n');
+      const blob = new Blob([csvBody], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const safeFileCode = String(course.course_code || 'Course').replace(/[^a-zA-Z0-9]+/g, '_');
+      a.href = url;
+      a.download = `${safeFileCode}_Attendance_Report_${dateStr}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(`${course.course_code} attendance report exported as CSV.`, 'success');
+    }
+
     function printSingleHodCourse(courseId) {
-      const target = document.querySelector(`[data-hod-course-id="${courseId}"]`);
-      if (!target) return;
-      document.body.classList.add('printing-single-hod-course');
-      target.classList.add('print-target-course');
-      const cleanup = () => {
-        document.body.classList.remove('printing-single-hod-course');
-        target.classList.remove('print-target-course');
-        window.removeEventListener('afterprint', cleanup);
-      };
-      window.addEventListener('afterprint', cleanup);
-      window.print();
-      setTimeout(cleanup, 1200);
+      if (!state.hodReport || !Array.isArray(state.hodReport.courses)) {
+        return showToast('Load the HOD report first.', 'warn');
+      }
+      const course = state.hodReport.courses.find(c => Number(c.course_id) === Number(courseId));
+      downloadCleanCourseCsv(course, state.hodReport.department);
     }
 
     function printLecturerCourse() {
-      document.body.classList.add('printing-lecturer-course');
-      const cleanup = () => {
-        document.body.classList.remove('printing-lecturer-course');
-        window.removeEventListener('afterprint', cleanup);
-      };
-      window.addEventListener('afterprint', cleanup);
-      window.print();
-      setTimeout(cleanup, 1200);
+      const rep = state.lecturerCourseReport;
+      const course = rep && Array.isArray(rep.courses) ? rep.courses[0] : null;
+      const deptInfo = (rep && rep.department) || state.departments.find(d => d.id === state.selectedDeptId);
+      downloadCleanCourseCsv(course, deptInfo);
     }
 
     function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
