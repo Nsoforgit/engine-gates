@@ -909,7 +909,7 @@
           <div class="space-y-3 min-w-0">
             <div class="min-w-0">
               <label class="block text-xs text-slate-400 mb-1">Live session</label>
-              <select id="studentSelfSessionSelect" class="w-full max-w-full min-w-0 truncate bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base sm:text-xs font-mono text-white min-h-[44px]"></select>
+              <select id="studentSelfSessionSelect" onchange="syncStudentCheckInButtonState()" class="w-full max-w-full min-w-0 truncate bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base sm:text-xs font-mono text-white min-h-[44px]"></select>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 min-w-0">
               <div class="min-w-0">
@@ -1956,11 +1956,14 @@
         const remMin = Math.floor((s.total_remaining_seconds || 0) / 60);
         const remSec = (s.total_remaining_seconds || 0) % 60;
         const geoTag = s.has_geofence ? `≤${Math.round(s.geofence_radius_m || 150)}m GPS` : 'Class PIN';
-        return `<option value="${s.session_uid}">LIVE (${remMin}m ${remSec}s left, PIN ${s.pin_generation_count || 1}/5, ${geoTag}) ${s.course_code} Wk ${s.week_number} (${s.started_by})</option>`;
+        const isDone = Boolean(s.already_checked_in || (state.recordedSessionUids && state.recordedSessionUids.has(s.session_uid)));
+        const doneTag = isDone ? '[✓ RECORDED] ' : '';
+        return `<option value="${s.session_uid}">${doneTag}LIVE (${remMin}m ${remSec}s left, PIN ${s.pin_generation_count || 1}/5, ${geoTag}) ${s.course_code} Wk ${s.week_number} (${s.started_by})</option>`;
       }).join('') || '<option value="">No live session right now</option>';
       if (prevStudentSel && activeStudentSessions.some(s => s.session_uid === prevStudentSel)) {
         document.getElementById('studentSelfSessionSelect').value = prevStudentSel;
       }
+      syncStudentCheckInButtonState();
 
       const kioskStudents = effectiveKioskLevel
         ? state.allDeptStudents.filter(st => st.level === effectiveKioskLevel)
@@ -3143,19 +3146,56 @@
       `;
     }
 
+    function syncStudentCheckInButtonState() {
+      const sel = document.getElementById('studentSelfSessionSelect');
+      const btn = document.getElementById('studentLiveScanBtn');
+      const pinEl = document.getElementById('studentClassroomPinInput');
+      if (!sel || !btn) return;
+      const uid = sel.value;
+      const sess = (state.sessions || []).find(s => s.session_uid === uid);
+      const isRecorded = Boolean(
+        uid && (
+          (sess && sess.already_checked_in) ||
+          (state.recordedSessionUids && state.recordedSessionUids.has(uid))
+        )
+      );
+      if (isRecorded) {
+        btn.disabled = true;
+        btn.innerHTML = 'Already Recorded ✓';
+        if (pinEl) {
+          pinEl.disabled = true;
+          pinEl.placeholder = 'Recorded';
+        }
+      } else {
+        btn.disabled = false;
+        btn.innerHTML = 'Verify Face &amp; Sign In';
+        if (pinEl) {
+          pinEl.disabled = false;
+          pinEl.placeholder = 'e.g. 4829';
+        }
+      }
+    }
+
     async function studentPasskeyCheckIn() {
+      const btn = document.getElementById('studentLiveScanBtn');
+      if (btn && btn.disabled) return;
       const sessionUid = document.getElementById('studentSelfSessionSelect').value;
       const matricNo = document.getElementById('studentSelfMatric').value.trim().toUpperCase();
       const pinEl = document.getElementById('studentClassroomPinInput');
       const classroomPin = pinEl ? pinEl.value.trim() : '';
       if (!sessionUid || !matricNo) return showToast('Select a live class session first.', 'error');
 
+      const activeSess = (state.sessions || []).find(s => s.session_uid === sessionUid);
+      if ((activeSess && activeSess.already_checked_in) || (state.recordedSessionUids && state.recordedSessionUids.has(sessionUid))) {
+        syncStudentCheckInButtonState();
+        return showToast('Your attendance is already recorded for this session.', 'warn');
+      }
+
       if (!/^\d{4}$/.test(classroomPin)) {
         if (pinEl) pinEl.focus();
         return showToast('Enter the 4-digit class PIN from your lecturer.', 'error');
       }
 
-      const btn = document.getElementById('studentLiveScanBtn');
       const ring = document.getElementById('studentLivenessRing');
       const overlay = document.getElementById('studentLastMatchOverlay');
       const matchText = document.getElementById('studentMatchText');
@@ -3243,11 +3283,22 @@
         });
         const data = await res.json();
         if (!res.ok) {
+          if (res.status === 409) {
+            if (!state.recordedSessionUids) state.recordedSessionUids = new Set();
+            state.recordedSessionUids.add(sessionUid);
+            if (activeSess) activeSess.already_checked_in = true;
+            syncStudentCheckInButtonState();
+            return showToast(data.detail || 'Attendance already recorded for this session.', 'warn');
+          }
           if (ring) {
             ring.className = 'w-36 h-44 rounded-full border-2 border-rose-500 shadow-[0_0_35px_rgba(244,63,94,0.45)] transition-all duration-300';
           }
           return showToast(data.detail || 'Verification failed', 'error');
         }
+
+        if (!state.recordedSessionUids) state.recordedSessionUids = new Set();
+        state.recordedSessionUids.add(sessionUid);
+        if (activeSess) activeSess.already_checked_in = true;
 
         if (ring) {
           ring.className = 'w-36 h-44 rounded-full border-2 border-emerald-400 shadow-[0_0_35px_rgba(16,185,129,0.5)] transition-all duration-300';
@@ -3267,10 +3318,7 @@
         await refreshAllData();
         lookupStudentDashboard();
       } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.innerHTML = 'Verify Face &amp; Sign In';
-        }
+        syncStudentCheckInButtonState();
       }
     }
 

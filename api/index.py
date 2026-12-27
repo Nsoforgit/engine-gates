@@ -27,6 +27,7 @@ from sqlalchemy import (
     DateTime, ForeignKey, Text, UniqueConstraint, text, func
 )
 from sqlalchemy.orm import declarative_base, sessionmaker, Session
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.pool import NullPool
 from dotenv import load_dotenv
 
@@ -1606,6 +1607,16 @@ def list_sessions(
         .group_by(Student.department_id, Student.level)
         .all()
     }
+    student_checked_in_sids = set()
+    if caller_role == "student" and caller_claims.get("student_id"):
+        student_checked_in_sids = {
+            sid for (sid,) in db.query(AttendanceRecord.session_id)
+            .filter(
+                AttendanceRecord.student_id == caller_claims.get("student_id"),
+                AttendanceRecord.session_id.in_(session_ids),
+            )
+            .all()
+        }
 
     out = []
     for s in sessions:
@@ -1649,6 +1660,7 @@ def list_sessions(
             "session_hard_expires_at": lifecycle["session_hard_expires_at"],
             "has_geofence": bool(s.latitude is not None and s.longitude is not None),
             "geofence_radius_m": s.geofence_radius_m or 150.0,
+            "already_checked_in": s.id in student_checked_in_sids,
             "created_at": s.created_at.isoformat() if s.created_at else None,
             "closed_at": s.closed_at.isoformat() if s.closed_at else None,
         })
@@ -1896,15 +1908,10 @@ def _process_single_checkin(
         AttendanceRecord.student_id == student.id
     ).first()
     if existing:
-        return {
-            "status": "already_marked",
-            "matric_no": student.matric_no,
-            "full_name": student.full_name,
-            "confidence_score": existing.confidence_score,
-            "euclidean_distance": round(euclidean_dist, 4),
-            "lecturer_on_duty": sess.started_by,
-            "session_uid": sess.session_uid,
-        }
+        raise HTTPException(
+            status_code=409,
+            detail=f"Attendance already recorded for {student.full_name} in this session. Duplicate check-ins are not allowed."
+        )
 
     rec = AttendanceRecord(
         session_id=sess.id,
@@ -1917,7 +1924,14 @@ def _process_single_checkin(
         client_timestamp=item.client_timestamp or datetime.now(timezone.utc).isoformat(),
     )
     db.add(rec)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=f"Attendance already recorded for {student.full_name} in this session. Duplicate check-ins are not allowed."
+        )
     return {
         "status": "verified",
         "matric_no": student.matric_no,
